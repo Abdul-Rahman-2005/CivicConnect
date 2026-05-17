@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CivicConnect">
+  <rect width="512" height="512" rx="96" fill="#0B1F3A"/>
+  <path fill="#D4AF37" d="M256 96l44 89 98 14-71 69 17 97-88-46-88 46 17-97-71-69 98-14z"/>
+  <circle cx="256" cy="268" r="48" fill="#F8FAFC" opacity=".15"/>
+</svg>

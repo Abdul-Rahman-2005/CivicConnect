@@ -1,0 +1,166 @@
+'use client';
+
+import { useState, useCallback } from 'react';
+import Navbar from '../../../../components/ui/Navbar';
+import Sidebar from '../../../../components/ui/Sidebar';
+import Card from '../../../../components/ui/Card';
+import Badge from '../../../../components/ui/Badge';
+import ProtectedRoute from '../../../../components/ProtectedRoute';
+import IssueTimeline from '../../../../components/IssueTimeline';
+import ResolutionProof from '../../../../components/ResolutionProof';
+import { apiFetch } from '../../../../utils/api';
+import { Search, Filter, ChevronLeft, ChevronRight, Loader2, MapPin, X, Eye } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+
+const CATEGORIES = ['', 'garbage', 'drainage', 'streetlights', 'roads', 'water', 'other'];
+const STATUSES = ['', 'Pending', 'In Progress', 'Resolved'];
+
+export default function MuniSearchPage() {
+  return (
+    <ProtectedRoute allowedRoles={['municipality']}>
+      <SearchContent />
+    </ProtectedRoute>
+  );
+}
+
+function SearchContent() {
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
+  const [q, setQ] = useState('');
+  const [category, setCategory] = useState('');
+  const [status, setStatus] = useState('');
+  const [isEscalated, setIsEscalated] = useState(false);
+  const [selectedIssue, setSelectedIssue] = useState(null);
+  const [showFilters, setShowFilters] = useState(false);
+
+  const search = useCallback(async (page = 1) => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({ page, limit: 15 });
+      if (q) params.append('q', q);
+      if (category) params.append('category', category);
+      if (status) params.append('status', status);
+      if (isEscalated) params.append('isEscalated', 'true');
+      const res = await apiFetch(`/api/issues/search?${params}`);
+      setResults(res.data || []);
+      setPagination(res.pagination || { page: 1, pages: 1, total: 0 });
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
+  }, [q, category, status, isEscalated]);
+
+  const handleSubmit = (e) => { e.preventDefault(); search(1); };
+
+  return (
+    <div className="min-h-screen bg-brand-white">
+      <Navbar />
+      <div className="flex">
+        <Sidebar role="municipality" />
+        <main className="flex-1 p-6 lg:p-10 max-w-7xl mx-auto">
+          <header className="mb-8 animate-in">
+            <h1 className="text-3xl font-extrabold text-brand-navy tracking-tight">Issue Search</h1>
+            <p className="text-brand-slate font-medium mt-1">Search your assigned issues</p>
+          </header>
+
+          <form onSubmit={handleSubmit} className="mb-6">
+            <div className="flex gap-3">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-slate/40" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by address, description..."
+                  className="w-full pl-10 pr-4 py-3 bg-white border border-slate-100 rounded-xl text-sm font-medium text-brand-navy outline-none focus:ring-2 focus:ring-brand-gold/20" />
+              </div>
+              <button type="button" onClick={() => setShowFilters(!showFilters)}
+                className="px-4 py-3 bg-white border border-slate-100 rounded-xl text-sm font-bold text-brand-slate hover:bg-slate-50 transition-all flex items-center gap-2">
+                <Filter className="w-4 h-4" /> Filters
+              </button>
+              <button type="submit" className="px-6 py-3 bg-brand-navy text-white rounded-xl text-sm font-bold hover:bg-brand-slate transition-all">Search</button>
+            </div>
+            <AnimatePresence>
+              {showFilters && (
+                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                  <div className="grid grid-cols-3 gap-3 mt-4 p-4 bg-white border border-slate-100 rounded-xl">
+                    <select value={category} onChange={(e) => setCategory(e.target.value)} className="px-3 py-2 bg-slate-50 border border-slate-100 rounded-lg text-sm font-medium text-brand-navy outline-none">
+                      <option value="">All Categories</option>
+                      {CATEGORIES.filter(Boolean).map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                    <select value={status} onChange={(e) => setStatus(e.target.value)} className="px-3 py-2 bg-slate-50 border border-slate-100 rounded-lg text-sm font-medium text-brand-navy outline-none">
+                      <option value="">All Statuses</option>
+                      {STATUSES.filter(Boolean).map(s => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" checked={isEscalated} onChange={(e) => setIsEscalated(e.target.checked)} className="w-4 h-4 rounded accent-brand-red" />
+                      <span className="text-xs font-bold text-brand-red">Escalated Only</span>
+                    </label>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </form>
+
+          {pagination.total > 0 && <p className="text-xs font-bold text-brand-slate mb-4">{pagination.total} results</p>}
+
+          <Card hover={false} className="p-0 overflow-hidden border-slate-100">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="bg-slate-50/50 border-b border-slate-100">
+                    <th className="px-6 py-3 text-[10px] font-black text-brand-slate uppercase tracking-widest">Issue</th>
+                    <th className="px-6 py-3 text-[10px] font-black text-brand-slate uppercase tracking-widest">Location</th>
+                    <th className="px-6 py-3 text-[10px] font-black text-brand-slate uppercase tracking-widest">Status</th>
+                    <th className="px-6 py-3 text-[10px] font-black text-brand-slate uppercase tracking-widest">Date</th>
+                    <th className="px-6 py-3 text-[10px] font-black text-brand-slate uppercase tracking-widest text-right">View</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {loading ? (
+                    <tr><td colSpan="5" className="px-6 py-12 text-center"><Loader2 className="w-6 h-6 animate-spin text-brand-gold mx-auto" /></td></tr>
+                  ) : results.length === 0 ? (
+                    <tr><td colSpan="5" className="px-6 py-12 text-center text-brand-slate font-medium">Search your assigned issues.</td></tr>
+                  ) : results.map(issue => (
+                    <tr key={issue._id} className="hover:bg-slate-50/30 transition-colors">
+                      <td className="px-6 py-3"><p className="text-sm font-bold text-brand-navy capitalize">{issue.category}</p></td>
+                      <td className="px-6 py-3"><div className="flex items-center gap-1.5"><MapPin className="w-3 h-3 text-brand-gold shrink-0" /><span className="text-xs text-brand-slate truncate max-w-[160px]">{issue.address}</span></div></td>
+                      <td className="px-6 py-3"><div className="flex gap-1.5"><Badge variant={issue.status?.toLowerCase().replace(' ','-')}>{issue.status}</Badge>{issue.isEscalated && <Badge variant="escalated">ESC</Badge>}</div></td>
+                      <td className="px-6 py-3 text-xs font-medium text-brand-slate">{new Date(issue.createdAt).toLocaleDateString()}</td>
+                      <td className="px-6 py-3 text-right"><button onClick={() => setSelectedIssue(issue)} className="p-2 hover:bg-slate-100 rounded-lg"><Eye className="w-4 h-4 text-brand-navy" /></button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {pagination.pages > 1 && (
+              <div className="flex items-center justify-between px-6 py-4 border-t border-slate-50">
+                <p className="text-xs font-bold text-brand-slate">Page {pagination.page} of {pagination.pages}</p>
+                <div className="flex gap-2">
+                  <button disabled={pagination.page <= 1} onClick={() => search(pagination.page - 1)} className="p-2 rounded-lg border border-slate-100 hover:bg-slate-50 disabled:opacity-30"><ChevronLeft className="w-4 h-4" /></button>
+                  <button disabled={pagination.page >= pagination.pages} onClick={() => search(pagination.page + 1)} className="p-2 rounded-lg border border-slate-100 hover:bg-slate-50 disabled:opacity-30"><ChevronRight className="w-4 h-4" /></button>
+                </div>
+              </div>
+            )}
+          </Card>
+        </main>
+      </div>
+
+      <AnimatePresence>
+        {selectedIssue && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedIssue(null)} className="absolute inset-0 bg-brand-navy/80 backdrop-blur-sm" />
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto bg-white rounded-premium shadow-2xl">
+              <div className="p-6 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
+                <h2 className="text-xl font-extrabold text-brand-navy capitalize">{selectedIssue.category} Issue</h2>
+                <button onClick={() => setSelectedIssue(null)} className="p-2 hover:bg-slate-100 rounded-lg"><X className="w-5 h-5 text-brand-slate" /></button>
+              </div>
+              <div className="p-6 space-y-6">
+                <div className="flex items-start gap-2 p-3 bg-slate-50 rounded-xl"><MapPin className="w-4 h-4 text-brand-gold shrink-0 mt-0.5" /><p className="text-sm text-brand-navy font-medium">{selectedIssue.address}</p></div>
+                {selectedIssue.description && <p className="text-sm text-brand-slate">{selectedIssue.description}</p>}
+                {selectedIssue.mediaUrl && <img src={selectedIssue.mediaUrl} alt="Issue" className="w-full max-h-64 object-cover rounded-xl border border-slate-100" />}
+                {selectedIssue.resolutionProof?.mediaUrl && <ResolutionProof proof={selectedIssue.resolutionProof} issue={selectedIssue} />}
+                <div><p className="text-[10px] font-black text-brand-slate uppercase tracking-widest mb-3">Timeline</p><IssueTimeline issue={selectedIssue} /></div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
