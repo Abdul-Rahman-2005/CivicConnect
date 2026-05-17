@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Clock, CheckCircle2, ArrowLeft, Mail } from 'lucide-react';
-import Button from '../components/ui/Button';
-import Card from '../components/ui/Card';
+import Button from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
 
 export default function PendingApprovalPage() {
   return (

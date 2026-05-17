@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, useCallback } f
 import { usePathname } from 'next/navigation';
 import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext';
-import { getSocketUrl } from '../utils/config';
+import { getSocketUrl } from '@/utils/config';
 
 const SocketContext = createContext({
   socket: null,

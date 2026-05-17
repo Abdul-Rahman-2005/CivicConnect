@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Navbar from '../../../../components/ui/Navbar';
-import Sidebar from '../../../../components/ui/Sidebar';
-import Card from '../../../../components/ui/Card';
-import ProtectedRoute from '../../../../components/ProtectedRoute';
-import { apiFetch } from '../../../../utils/api';
+import Navbar from '@/components/ui/Navbar';
+import Sidebar from '@/components/ui/Sidebar';
+import Card from '@/components/ui/Card';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import { apiFetch } from '@/utils/api';
 import { Loader2 } from 'lucide-react';
 
 export default function MunicipalityStatsPage() {

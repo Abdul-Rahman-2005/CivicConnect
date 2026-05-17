@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
-import Button from '../../components/ui/Button';
+import Button from '@/components/ui/Button';
 
 export default function UnauthorizedPage() {
   return (

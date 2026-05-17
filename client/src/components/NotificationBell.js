@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, Loader2 } from 'lucide-react';
-import { apiFetch } from '../utils/api';
-import { useSocket } from '../context/SocketContext';
-import { cn } from '../utils/cn';
+import { apiFetch } from '@/utils/api';
+import { useSocket } from '@/context/SocketContext';
+import { cn } from '@/utils/cn';
 
 export default function NotificationBell() {
   const [open, setOpen] = useState(false);

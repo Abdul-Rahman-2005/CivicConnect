@@ -1,14 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useAuth } from '../../context/AuthContext';
-import Navbar from '../../components/ui/Navbar';
-import Sidebar from '../../components/ui/Sidebar';
-import Card from '../../components/ui/Card';
-import Button from '../../components/ui/Button';
-import Input from '../../components/ui/Input';
-import ProtectedRoute from '../../components/ProtectedRoute';
-import { apiFetch } from '../../utils/api';
+import { useAuth } from '@/context/AuthContext';
+import Navbar from '@/components/ui/Navbar';
+import Sidebar from '@/components/ui/Sidebar';
+import Card from '@/components/ui/Card';
+import Button from '@/components/ui/Button';
+import Input from '@/components/ui/Input';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import { apiFetch } from '@/utils/api';
 import { User, Mail, Phone, MapPin, Camera, Save, Loader2, Lock } from 'lucide-react';
 import { motion } from 'framer-motion';
 

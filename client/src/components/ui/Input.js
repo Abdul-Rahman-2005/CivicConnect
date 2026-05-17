@@ -1,6 +1,6 @@
 'use client';
 
-import { cn } from '../../utils/cn';
+import { cn } from '@/utils/cn';
 
 const Input = ({ label, error, className, ...props }) => {
   return (

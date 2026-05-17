@@ -1,14 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Navbar from '../../../../components/ui/Navbar';
-import Sidebar from '../../../../components/ui/Sidebar';
-import Card from '../../../../components/ui/Card';
-import Badge from '../../../../components/ui/Badge';
-import Button from '../../../../components/ui/Button';
-import Input from '../../../../components/ui/Input';
-import ProtectedRoute from '../../../../components/ProtectedRoute';
-import { apiFetch } from '../../../../utils/api';
+import Navbar from '@/components/ui/Navbar';
+import Sidebar from '@/components/ui/Sidebar';
+import Card from '@/components/ui/Card';
+import Badge from '@/components/ui/Badge';
+import Button from '@/components/ui/Button';
+import Input from '@/components/ui/Input';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import { apiFetch } from '@/utils/api';
 import { Check, X, Loader2, Ban, RotateCcw, Eye } from 'lucide-react';
 
 export default function AdminAuthoritiesPage() {

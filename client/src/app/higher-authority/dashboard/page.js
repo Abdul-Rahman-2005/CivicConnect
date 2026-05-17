@@ -1,13 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useAuth } from '../../../context/AuthContext';
-import Navbar from '../../../components/ui/Navbar';
-import Sidebar from '../../../components/ui/Sidebar';
-import Card from '../../../components/ui/Card';
-import Badge from '../../../components/ui/Badge';
-import Button from '../../../components/ui/Button';
-import ProtectedRoute from '../../../components/ProtectedRoute';
+import { useAuth } from '@/context/AuthContext';
+import Navbar from '@/components/ui/Navbar';
+import Sidebar from '@/components/ui/Sidebar';
+import Card from '@/components/ui/Card';
+import Badge from '@/components/ui/Badge';
+import Button from '@/components/ui/Button';
+import ProtectedRoute from '@/components/ProtectedRoute';
 import { 
   Building2, 
   Clock, 
@@ -18,8 +18,8 @@ import {
   Loader2,
   Users
 } from 'lucide-react';
-import { apiFetch } from '../../../utils/api';
-import { useRealtimeSync } from '../../../hooks/useRealtimeSync';
+import { apiFetch } from '@/utils/api';
+import { useRealtimeSync } from '@/hooks/useRealtimeSync';
 
 export default function HigherAuthorityDashboard() {
   return (

@@ -1,16 +1,16 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useAuth } from '../../../context/AuthContext';
-import Navbar from '../../../components/ui/Navbar';
-import Sidebar from '../../../components/ui/Sidebar';
-import Card from '../../../components/ui/Card';
-import Button from '../../../components/ui/Button';
-import Badge from '../../../components/ui/Badge';
-import ProtectedRoute from '../../../components/ProtectedRoute';
-import GPSCamera from '../../../components/GPSCamera';
-import { apiFetch } from '../../../utils/api';
-import { useRealtimeSync } from '../../../hooks/useRealtimeSync';
+import { useAuth } from '@/context/AuthContext';
+import Navbar from '@/components/ui/Navbar';
+import Sidebar from '@/components/ui/Sidebar';
+import Card from '@/components/ui/Card';
+import Button from '@/components/ui/Button';
+import Badge from '@/components/ui/Badge';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import GPSCamera from '@/components/GPSCamera';
+import { apiFetch } from '@/utils/api';
+import { useRealtimeSync } from '@/hooks/useRealtimeSync';
 import { Plus, Search, Filter, MapPin, Clock, Camera, ChevronRight, X, Eye, Trash2, CheckCircle2, Shield, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 

@@ -2,7 +2,7 @@
 
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import { useRouter } from 'next/navigation';
-import { getApiBaseUrl, setAuthCookie, clearAuthCookie } from '../utils/config';
+import { getApiBaseUrl, setAuthCookie, clearAuthCookie } from '@/utils/config';
 
 const AuthContext = createContext();
 

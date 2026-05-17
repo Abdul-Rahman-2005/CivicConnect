@@ -1,18 +1,34 @@
 'use client';
 
-import { useState } from 'react';
-import { useAuth } from '../../context/AuthContext';
+import { Suspense, useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Shield, Mail, Lock, ArrowRight, Loader2, ShieldCheck } from 'lucide-react';
-import Button from '../../components/ui/Button';
-import Input from '../../components/ui/Input';
-import Card from '../../components/ui/Card';
+import Button from '@/components/ui/Button';
+import Input from '@/components/ui/Input';
+import Card from '@/components/ui/Card';
 
-import { apiFetch } from '../../utils/api';
+import { apiFetch } from '@/utils/api';
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={<LoginPageFallback />}>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginPageFallback() {
+  return (
+    <motion.div className="min-h-screen bg-brand-white flex items-center justify-center">
+      <Loader2 className="w-10 h-10 animate-spin text-brand-gold" />
+    </motion.div>
+  );
+}
+
+function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');

@@ -19,7 +19,7 @@ import {
   Bell,
   Brain,
 } from 'lucide-react';
-import { cn } from '../../utils/cn';
+import { cn } from '@/utils/cn';
 
 const Sidebar = ({ role }) => {
   const pathname = usePathname();

@@ -1,6 +1,6 @@
 'use client';
 
-import { cn } from '../../utils/cn';
+import { cn } from '@/utils/cn';
 
 const Badge = ({ children, variant = 'default', className }) => {
   const variants = {

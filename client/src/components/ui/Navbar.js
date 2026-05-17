@@ -1,8 +1,8 @@
 'use client';
 
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { Shield, User, LogOut } from 'lucide-react';
-import NotificationBell from '../NotificationBell';
+import NotificationBell from '@/components/NotificationBell';
 import Link from 'next/link';
 
 const Navbar = () => {

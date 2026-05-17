@@ -1,9 +1,9 @@
 import { Geist, Geist_Mono } from "next/font/google";
-import "../styles/globals.css";
-import { AuthProvider } from "../context/AuthContext";
-import { SocketProvider } from "../context/SocketContext";
-import ToastManager from "../components/ToastManager";
-import ErrorBoundary from "../components/ErrorBoundary";
+import "@/styles/globals.css";
+import { AuthProvider } from "@/context/AuthContext";
+import { SocketProvider } from "@/context/SocketContext";
+import ToastManager from "@/components/ToastManager";
+import ErrorBoundary from "@/components/ErrorBoundary";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

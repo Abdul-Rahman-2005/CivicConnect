@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { cn } from '../../utils/cn';
+import { cn } from '@/utils/cn';
 
 const Button = ({ children, className, variant = 'primary', size = 'md', ...props }) => {
   const variants = {

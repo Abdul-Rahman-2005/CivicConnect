@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { useSocket } from '../context/SocketContext';
+import { useSocket } from '@/context/SocketContext';
 import { Bell, CheckCircle2, AlertTriangle, ShieldAlert, X } from 'lucide-react';
 
 const ICONS = {

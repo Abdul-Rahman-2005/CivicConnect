@@ -1,14 +1,14 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import Navbar from '../../../../components/ui/Navbar';
-import Sidebar from '../../../../components/ui/Sidebar';
-import Card from '../../../../components/ui/Card';
-import Badge from '../../../../components/ui/Badge';
-import ProtectedRoute from '../../../../components/ProtectedRoute';
-import IssueTimeline from '../../../../components/IssueTimeline';
-import ResolutionProof from '../../../../components/ResolutionProof';
-import { apiFetch } from '../../../../utils/api';
+import Navbar from '@/components/ui/Navbar';
+import Sidebar from '@/components/ui/Sidebar';
+import Card from '@/components/ui/Card';
+import Badge from '@/components/ui/Badge';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import IssueTimeline from '@/components/IssueTimeline';
+import ResolutionProof from '@/components/ResolutionProof';
+import { apiFetch } from '@/utils/api';
 import { Search, Filter, ChevronLeft, ChevronRight, Loader2, MapPin, X, Eye } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 

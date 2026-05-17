@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import SearchableSelect from './SearchableSelect';
-import { apiFetch } from '../utils/api';
+import { apiFetch } from '@/utils/api';
 
 /**
  * Cascading state → district → city/panchayat. Fetches data from backend APIs.

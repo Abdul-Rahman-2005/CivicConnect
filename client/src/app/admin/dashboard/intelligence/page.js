@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import Navbar from '../../../../components/ui/Navbar';
-import Sidebar from '../../../../components/ui/Sidebar';
-import Card from '../../../../components/ui/Card';
-import Badge from '../../../../components/ui/Badge';
-import ProtectedRoute from '../../../../components/ProtectedRoute';
-import { apiFetch } from '../../../../utils/api';
-import { useRealtimeSync } from '../../../../hooks/useRealtimeSync';
+import Navbar from '@/components/ui/Navbar';
+import Sidebar from '@/components/ui/Sidebar';
+import Card from '@/components/ui/Card';
+import Badge from '@/components/ui/Badge';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import { apiFetch } from '@/utils/api';
+import { useRealtimeSync } from '@/hooks/useRealtimeSync';
 import {
   Loader2, Brain, AlertTriangle, TrendingUp, TrendingDown,
   Clock, Shield, Zap, Users, Activity, CheckCircle2,

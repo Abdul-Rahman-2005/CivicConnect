@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import Navbar from '../../../../components/ui/Navbar';
-import Sidebar from '../../../../components/ui/Sidebar';
-import Card from '../../../../components/ui/Card';
-import Badge from '../../../../components/ui/Badge';
-import ProtectedRoute from '../../../../components/ProtectedRoute';
-import { apiFetch } from '../../../../utils/api';
+import Navbar from '@/components/ui/Navbar';
+import Sidebar from '@/components/ui/Sidebar';
+import Card from '@/components/ui/Card';
+import Badge from '@/components/ui/Badge';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import { apiFetch } from '@/utils/api';
 import { Loader2, Search, ChevronLeft, ChevronRight, Shield, FileText, Filter } from 'lucide-react';
 
 export default function AuditPage() {

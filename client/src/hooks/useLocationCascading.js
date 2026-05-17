@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { getDistricts, getPlaces, getStates, validateLocation } from '../data/locationHierarchy';
+import { getDistricts, getPlaces, getStates, validateLocation } from '@/data/locationHierarchy';
 
 /**
  * Optional hook for forms that store location in separate fields.

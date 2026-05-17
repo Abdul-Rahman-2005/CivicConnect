@@ -1,15 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Navbar from '../../../../components/ui/Navbar';
-import Sidebar from '../../../../components/ui/Sidebar';
-import Card from '../../../../components/ui/Card';
-import Button from '../../../../components/ui/Button';
-import Input from '../../../../components/ui/Input';
-import ProtectedRoute from '../../../../components/ProtectedRoute';
-import { apiFetch } from '../../../../utils/api';
+import Navbar from '@/components/ui/Navbar';
+import Sidebar from '@/components/ui/Sidebar';
+import Card from '@/components/ui/Card';
+import Button from '@/components/ui/Button';
+import Input from '@/components/ui/Input';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import { apiFetch } from '@/utils/api';
 import { Settings, Mail, Lock, Save, Loader2 } from 'lucide-react';
-import { cn } from '../../../../utils/cn';
+import { cn } from '@/utils/cn';
 
 export default function AdminSettingsPage() {
   return (

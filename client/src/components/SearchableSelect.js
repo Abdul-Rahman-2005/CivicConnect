@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { cn } from '../utils/cn';
+import { cn } from '@/utils/cn';
 import { ChevronDown } from 'lucide-react';
 
 /**

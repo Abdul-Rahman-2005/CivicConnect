@@ -5,12 +5,12 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Shield, Mail, ArrowRight, CheckCircle2, Loader2, Building2, MapPin } from 'lucide-react';
-import Button from '../../components/ui/Button';
-import Input from '../../components/ui/Input';
-import Card from '../../components/ui/Card';
-import LocationSelector from '../../components/LocationSelector';
-import { apiFetch } from '../../utils/api';
-import { validateLocation } from '../../data/locationHierarchy';
+import Button from '@/components/ui/Button';
+import Input from '@/components/ui/Input';
+import Card from '@/components/ui/Card';
+import LocationSelector from '@/components/LocationSelector';
+import { apiFetch } from '@/utils/api';
+import { validateLocation } from '@/data/locationHierarchy';
 
 export default function SignupPage() {
   const [formData, setFormData] = useState({

@@ -1,13 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useAuth } from '../../../context/AuthContext';
-import Navbar from '../../../components/ui/Navbar';
-import Sidebar from '../../../components/ui/Sidebar';
-import Card from '../../../components/ui/Card';
-import Badge from '../../../components/ui/Badge';
-import Button from '../../../components/ui/Button';
-import ProtectedRoute from '../../../components/ProtectedRoute';
+import { useAuth } from '@/context/AuthContext';
+import Navbar from '@/components/ui/Navbar';
+import Sidebar from '@/components/ui/Sidebar';
+import Card from '@/components/ui/Card';
+import Badge from '@/components/ui/Badge';
+import Button from '@/components/ui/Button';
+import ProtectedRoute from '@/components/ProtectedRoute';
 import { 
   Inbox, 
   Clock, 
@@ -24,8 +24,8 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { apiFetch } from '../../../utils/api';
-import { useRealtimeSync } from '../../../hooks/useRealtimeSync';
+import { apiFetch } from '@/utils/api';
+import { useRealtimeSync } from '@/hooks/useRealtimeSync';
 
 export default function MunicipalityDashboard() {
   return (

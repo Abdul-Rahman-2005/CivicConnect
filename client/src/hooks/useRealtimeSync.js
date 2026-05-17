@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useCallback, useRef } from 'react';
-import { useSocket } from '../context/SocketContext';
+import { useSocket } from '@/context/SocketContext';
 
 /**
  * Hook that triggers a refresh callback when realtime events arrive.
