@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Next.js
+client/.next/
+client/out/
+
+# Logs & OS
+*.log
+.DS_Store
+
+# Vercel
+client/.vercel
+
+# IDE
+.idea/
+.vscode/
