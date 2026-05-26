@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Navbar from '@/components/ui/Navbar';
-import Sidebar from '@/components/ui/Sidebar';
+import DashboardLayout from '@/components/ui/DashboardLayout';
 import Card from '@/components/ui/Card';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { apiFetch } from '@/utils/api';
@@ -47,25 +46,21 @@ function StatsContent() {
   ];
 
   return (
-    <div className="min-h-screen bg-brand-white">
-      <Navbar />
-      <div className="flex">
-        <Sidebar role="municipality" />
-        <main className="flex-1 p-6 lg:p-10 max-w-5xl mx-auto">
-          <header className="mb-10">
-            <h1 className="text-3xl font-extrabold text-brand-navy tracking-tight">Performance</h1>
-            <p className="text-brand-slate font-medium mt-1">Resolution analytics and workload metrics.</p>
-          </header>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {items.map((s) => (
-              <Card key={s.label} hover={false} className="border-slate-100 p-6">
-                <p className="text-[10px] font-black text-brand-slate uppercase tracking-widest mb-2">{s.label}</p>
-                <p className="text-3xl font-black text-brand-navy">{s.value}</p>
-              </Card>
-            ))}
-          </div>
-        </main>
-      </div>
-    </div>
+    <DashboardLayout role="municipality">
+      <main className="flex-1 p-6 lg:p-10 max-w-5xl mx-auto">
+        <header className="mb-10">
+          <h1 className="text-3xl font-extrabold text-brand-navy tracking-tight">Performance</h1>
+          <p className="text-brand-slate font-medium mt-1">Resolution analytics and workload metrics.</p>
+        </header>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {items.map((s) => (
+            <Card key={s.label} hover={false} className="border-slate-100 p-6">
+              <p className="text-[10px] font-black text-brand-slate uppercase tracking-widest mb-2">{s.label}</p>
+              <p className="text-3xl font-black text-brand-navy">{s.value}</p>
+            </Card>
+          ))}
+        </div>
+      </main>
+    </DashboardLayout>
   );
 }

@@ -1,24 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import { Shield, MapPin, BarChart3, ArrowRight, Zap } from 'lucide-react';
 import Button from '@/components/ui/Button';
 
 export default function Home() {
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: { staggerChildren: 0.2 }
-    }
-  };
-
-  const item = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0 }
-  };
-
   return (
     <main className="min-h-screen bg-white">
       {/* Navbar */}
@@ -31,6 +17,8 @@ export default function Home() {
             Civic<span className="text-brand-gold">Connect</span>
           </span>
         </div>
+        
+        {/* Desktop Navbar Links */}
         <div className="hidden md:flex items-center gap-8 text-sm font-semibold text-brand-slate">
           <Link href="#features" className="hover:text-brand-navy transition-colors">Features</Link>
           <Link href="#impact" className="hover:text-brand-navy transition-colors">Impact</Link>
@@ -41,6 +29,16 @@ export default function Home() {
             <Button variant="primary" size="sm">Get Started</Button>
           </Link>
         </div>
+
+        {/* Mobile Navbar Quick Actions - Ensures mobile navbar isn't empty! */}
+        <div className="flex md:hidden items-center gap-2">
+          <Link href="/login">
+            <Button variant="ghost" size="sm" className="px-3">Sign In</Button>
+          </Link>
+          <Link href="/signup">
+            <Button variant="primary" size="sm" className="px-3 py-1.5 text-xs">Get Started</Button>
+          </Link>
+        </div>
       </nav>
 
       {/* Hero Section */}
@@ -49,39 +47,34 @@ export default function Home() {
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-brand-navy/5 blur-[120px] rounded-full" />
         </div>
 
-        <motion.div 
-          variants={container}
-          initial="hidden"
-          animate="show"
-          className="max-w-5xl mx-auto text-center"
-        >
-          <motion.div variants={item} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-100 text-brand-slate text-xs font-bold uppercase tracking-widest mb-8">
+        <div className="max-w-5xl mx-auto text-center animate-in">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-100 text-brand-slate text-xs font-bold uppercase tracking-widest mb-8">
             <Zap className="w-3 h-3 text-brand-gold" />
             Modernizing Civic Governance
-          </motion.div>
+          </div>
           
-          <motion.h1 variants={item} className="text-6xl md:text-7xl font-extrabold text-brand-navy mb-6 tracking-tight leading-[1.1]">
+          <h1 className="text-4xl sm:text-6xl md:text-7xl font-extrabold text-brand-navy mb-6 tracking-tight leading-[1.1]">
             Empowering Citizens.<br />
             <span className="text-brand-slate/40">Transforming Cities.</span>
-          </motion.h1>
+          </h1>
           
-          <motion.p variants={item} className="text-xl text-brand-slate max-w-2xl mx-auto mb-12 leading-relaxed">
+          <p className="text-lg sm:text-xl text-brand-slate max-w-2xl mx-auto mb-12 leading-relaxed">
             A premium government-grade platform for reporting infrastructure issues with GPS precision and automated accountability.
-          </motion.p>
+          </p>
           
-          <motion.div variants={item} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/signup">
-              <Button size="lg" className="w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <Link href="/signup" className="w-full sm:w-auto">
+              <Button size="lg" className="w-full">
                 Report an Issue <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
             </Link>
-            <Link href="/login">
-              <Button variant="outline" size="lg" className="w-full sm:w-auto">
+            <Link href="/login" className="w-full sm:w-auto">
+              <Button variant="outline" size="lg" className="w-full">
                 Authority Login
               </Button>
             </Link>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
       </section>
 
       {/* Features Grid */}

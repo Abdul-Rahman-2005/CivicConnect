@@ -2,8 +2,10 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "@/styles/globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { SocketProvider } from "@/context/SocketContext";
+import { SidebarProvider } from "@/context/SidebarContext";
 import ToastManager from "@/components/ToastManager";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import PWARegister from "@/components/PWARegister";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -29,12 +31,15 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
+        <PWARegister />
         <AuthProvider>
           <SocketProvider>
-            <ToastManager />
-            <ErrorBoundary fallbackMessage="CivicConnect encountered an error. Please refresh the page.">
-              {children}
-            </ErrorBoundary>
+            <SidebarProvider>
+              <ToastManager />
+              <ErrorBoundary fallbackMessage="CivicConnect encountered an error. Please refresh the page.">
+                {children}
+              </ErrorBoundary>
+            </SidebarProvider>
           </SocketProvider>
         </AuthProvider>
       </body>

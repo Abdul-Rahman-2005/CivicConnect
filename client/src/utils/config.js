@@ -2,11 +2,18 @@
  * Shared client config for API URL and auth cookies (local + Vercel production).
  */
 export function getApiBaseUrl() {
-  return (
+  let url = (
     process.env.NEXT_PUBLIC_API_URL ||
     process.env.NEXT_PUBLIC_API_BASE_URL ||
     'http://localhost:5000'
   ).replace(/\/$/, '');
+
+  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
+    // Dynamic local network helper: replaces localhost in config with current mobile URL hostname!
+    url = url.replace('localhost', window.location.hostname);
+    url = url.replace('127.0.0.1', window.location.hostname);
+  }
+  return url;
 }
 
 /** Always connect Socket.io to the API host (avoids broken Next.js rewrite on /socket.io?query) */

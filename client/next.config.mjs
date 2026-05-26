@@ -7,6 +7,7 @@ const API_URL = (
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactCompiler: true,
+  allowedDevOrigins: ['192.168.68.107', '192.168.56.1', 'localhost', '0.0.0.0'],
   async rewrites() {
     return [
       {

@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import Navbar from '@/components/ui/Navbar';
-import Sidebar from '@/components/ui/Sidebar';
+import DashboardLayout from '@/components/ui/DashboardLayout';
 import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
@@ -114,156 +113,151 @@ function MunicipalityDashboardContent() {
   };
 
   return (
-    <div className="min-h-screen bg-brand-white">
-      <Navbar />
-      <div className="flex">
-        <Sidebar role="municipality" />
-        
-        <main className="flex-1 p-6 lg:p-10 max-w-7xl mx-auto">
-          {/* Header */}
-          <header className="mb-10 animate-in">
-            <h1 className="text-3xl font-extrabold text-brand-navy tracking-tight">Authority Task Queue</h1>
-            <div className="flex items-center gap-2 mt-1">
-              <span className="text-xs font-bold text-brand-gold uppercase tracking-widest">Zone: {user?.name}</span>
-              <div className="w-1 h-1 bg-slate-300 rounded-full" />
-              <span className="text-xs font-medium text-brand-slate">Regional Oversight Operations</span>
-            </div>
-          </header>
-
-          {/* Stats Overview */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
-            <StatsCard 
-              label="Active Tasks" 
-              value={stats?.activeIssues ?? 0} 
-              icon={<Inbox className="w-5 h-5" />}
-              color="orange"
-            />
-            <StatsCard 
-              label="Completed" 
-              value={stats?.completedIssues ?? 0} 
-              icon={<CheckCircle2 className="w-5 h-5" />}
-              color="emerald"
-            />
-            <StatsCard 
-              label="Escalations" 
-              value={stats?.escalationCount ?? 0} 
-              icon={<AlertTriangle className="w-5 h-5" />}
-              color="navy"
-            />
-            <StatsCard 
-              label="Performance" 
-              value={`${stats?.performanceScore ?? 0}%`} 
-              icon={<ArrowUpRight className="w-5 h-5" />}
-              color="emerald"
-            />
+    <DashboardLayout role="municipality">
+      <main className="flex-1 p-6 lg:p-10 max-w-7xl mx-auto">
+        {/* Header */}
+        <header className="mb-10 animate-in">
+          <h1 className="text-3xl font-extrabold text-brand-navy tracking-tight">Authority Task Queue</h1>
+          <div className="flex items-center gap-2 mt-1">
+            <span className="text-xs font-bold text-brand-gold uppercase tracking-widest">Zone: {user?.name}</span>
+            <div className="w-1 h-1 bg-slate-300 rounded-full" />
+            <span className="text-xs font-medium text-brand-slate">Regional Oversight Operations</span>
           </div>
+        </header>
 
-          {/* Table Controls */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl font-bold text-brand-navy">Incident Logs</h2>
-              <Badge className="bg-slate-100 text-slate-500">{issues.length} Total</Badge>
-            </div>
-            <div className="flex items-center gap-3">
-              <Button variant="ghost" size="sm" className="bg-white border border-slate-100">
-                <Filter className="w-4 h-4 mr-2" /> Filter
-              </Button>
-              <Button variant="ghost" size="sm" className="bg-white border border-slate-100">
-                <Download className="w-4 h-4 mr-2" /> Export CSV
-              </Button>
-            </div>
+        {/* Stats Overview */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+          <StatsCard 
+            label="Active Tasks" 
+            value={stats?.activeIssues ?? 0} 
+            icon={<Inbox className="w-5 h-5" />}
+            color="orange"
+          />
+          <StatsCard 
+            label="Completed" 
+            value={stats?.completedIssues ?? 0} 
+            icon={<CheckCircle2 className="w-5 h-5" />}
+            color="emerald"
+          />
+          <StatsCard 
+            label="Escalations" 
+            value={stats?.escalationCount ?? 0} 
+            icon={<AlertTriangle className="w-5 h-5" />}
+            color="navy"
+          />
+          <StatsCard 
+            label="Performance" 
+            value={`${stats?.performanceScore ?? 0}%`} 
+            icon={<ArrowUpRight className="w-5 h-5" />}
+            color="emerald"
+          />
+        </div>
+
+        {/* Table Controls */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
+          <div className="flex items-center gap-2">
+            <h2 className="text-xl font-bold text-brand-navy">Incident Logs</h2>
+            <Badge className="bg-slate-100 text-slate-500">{issues.length} Total</Badge>
           </div>
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="sm" className="bg-white border border-slate-100">
+              <Filter className="w-4 h-4 mr-2" /> Filter
+            </Button>
+            <Button variant="ghost" size="sm" className="bg-white border border-slate-100">
+              <Download className="w-4 h-4 mr-2" /> Export CSV
+            </Button>
+          </div>
+        </div>
 
-          {/* Issue Data Grid */}
-          <Card className="p-0 overflow-hidden border-slate-100">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-50/50 border-b border-slate-100">
-                    <th className="px-6 py-4 text-xs font-black text-brand-slate uppercase tracking-widest">Issue Details</th>
-                    <th className="px-6 py-4 text-xs font-black text-brand-slate uppercase tracking-widest">Geographic Address</th>
-                    <th className="px-6 py-4 text-xs font-black text-brand-slate uppercase tracking-widest">Status & Flags</th>
-                    <th className="px-6 py-4 text-xs font-black text-brand-slate uppercase tracking-widest text-right">Actions</th>
+        {/* Issue Data Grid */}
+        <Card className="p-0 overflow-hidden border-slate-100">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-50/50 border-b border-slate-100">
+                  <th className="px-6 py-4 text-xs font-black text-brand-slate uppercase tracking-widest">Issue Details</th>
+                  <th className="px-6 py-4 text-xs font-black text-brand-slate uppercase tracking-widest">Geographic Address</th>
+                  <th className="px-6 py-4 text-xs font-black text-brand-slate uppercase tracking-widest">Status & Flags</th>
+                  <th className="px-6 py-4 text-xs font-black text-brand-slate uppercase tracking-widest text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {issues.map((issue) => (
+                  <tr key={issue._id} className="hover:bg-slate-50/30 transition-colors group">
+                    <td className="px-6 py-5">
+                      <div className="flex flex-col">
+                        <span className="font-extrabold text-brand-navy capitalize">{issue.category}</span>
+                        <span className="text-[10px] font-bold text-brand-slate/60 mt-0.5">
+                          ID: {issue._id.substring(18).toUpperCase()} • {new Date(issue.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-5">
+                      <div className="flex items-center gap-2 max-w-xs">
+                        <MapPin className="w-3.5 h-3.5 text-brand-gold shrink-0" />
+                        <span className="text-sm font-medium text-brand-slate line-clamp-1">{issue.address}</span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-5">
+                      <div className="flex items-center gap-2">
+                        <Badge variant={issue.status.toLowerCase().replace(' ', '-')}>
+                          {issue.status}
+                        </Badge>
+                        {issue.isEscalated && (
+                          <Badge variant="escalated" className="animate-pulse">ESCALATED</Badge>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-6 py-5 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        {issue.status === 'Pending' && (
+                          <Button 
+                            size="sm" 
+                            disabled={updating === issue._id}
+                            onClick={() => handleUpdateStatus(issue._id, 'In Progress')}
+                            className="px-3 py-1.5 h-auto text-xs bg-brand-navy hover:bg-brand-slate"
+                          >
+                            {updating === issue._id ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Initialize'}
+                          </Button>
+                        )}
+                        {issue.status === 'In Progress' && (
+                          <Button 
+                            size="sm" 
+                            variant="gold"
+                            disabled={updating === issue._id}
+                            onClick={() => {
+                              setSelectedIssue(issue);
+                              setShowResolveModal(true);
+                            }}
+                            className="px-3 py-1.5 h-auto text-xs"
+                          >
+                            Resolve
+                          </Button>
+                        )}
+                        <button className="p-2 text-brand-slate hover:text-brand-navy hover:bg-slate-100 rounded-lg transition-all">
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-50">
-                  {issues.map((issue) => (
-                    <tr key={issue._id} className="hover:bg-slate-50/30 transition-colors group">
-                      <td className="px-6 py-5">
-                        <div className="flex flex-col">
-                          <span className="font-extrabold text-brand-navy capitalize">{issue.category}</span>
-                          <span className="text-[10px] font-bold text-brand-slate/60 mt-0.5">
-                            ID: {issue._id.substring(18).toUpperCase()} • {new Date(issue.createdAt).toLocaleDateString()}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-5">
-                        <div className="flex items-center gap-2 max-w-xs">
-                          <MapPin className="w-3.5 h-3.5 text-brand-gold shrink-0" />
-                          <span className="text-sm font-medium text-brand-slate line-clamp-1">{issue.address}</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-5">
-                        <div className="flex items-center gap-2">
-                          <Badge variant={issue.status.toLowerCase().replace(' ', '-')}>
-                            {issue.status}
-                          </Badge>
-                          {issue.isEscalated && (
-                            <Badge variant="escalated" className="animate-pulse">ESCALATED</Badge>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-6 py-5 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          {issue.status === 'Pending' && (
-                            <Button 
-                              size="sm" 
-                              disabled={updating === issue._id}
-                              onClick={() => handleUpdateStatus(issue._id, 'In Progress')}
-                              className="px-3 py-1.5 h-auto text-xs bg-brand-navy hover:bg-brand-slate"
-                            >
-                              {updating === issue._id ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Initialize'}
-                            </Button>
-                          )}
-                          {issue.status === 'In Progress' && (
-                            <Button 
-                              size="sm" 
-                              variant="gold"
-                              disabled={updating === issue._id}
-                              onClick={() => {
-                                setSelectedIssue(issue);
-                                setShowResolveModal(true);
-                              }}
-                              className="px-3 py-1.5 h-auto text-xs"
-                            >
-                              Resolve
-                            </Button>
-                          )}
-                          <button className="p-2 text-brand-slate hover:text-brand-navy hover:bg-slate-100 rounded-lg transition-all">
-                            <ChevronRight className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                  
-                  {issues.length === 0 && !loading && (
-                    <tr>
-                      <td colSpan="4" className="px-6 py-20 text-center">
-                        <div className="max-w-xs mx-auto">
-                          <Inbox className="w-12 h-12 text-slate-200 mx-auto mb-4" />
-                          <p className="text-brand-navy font-bold">Queue Empty</p>
-                          <p className="text-xs text-brand-slate mt-1">There are no pending or active incidents assigned to your zone at this time.</p>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        </main>
-      </div>
+                ))}
+                
+                {issues.length === 0 && !loading && (
+                  <tr>
+                    <td colSpan="4" className="px-6 py-20 text-center">
+                      <div className="max-w-xs mx-auto">
+                        <Inbox className="w-12 h-12 text-slate-200 mx-auto mb-4" />
+                        <p className="text-brand-navy font-bold">Queue Empty</p>
+                        <p className="text-xs text-brand-slate mt-1">There are no pending or active incidents assigned to your zone at this time.</p>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      </main>
 
       {/* Resolution Modal */}
       <AnimatePresence>
@@ -344,7 +338,7 @@ function MunicipalityDashboardContent() {
           </div>
         )}
       </AnimatePresence>
-    </div>
+    </DashboardLayout>
   );
 }
 

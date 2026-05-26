@@ -33,8 +33,9 @@ function corsOriginDelegate(origin, callback) {
 
 function getSocketCorsOptions() {
   const origins = getAllowedOrigins();
+  const devMode = process.env.NODE_ENV !== 'production';
   return {
-    origin: origins.length ? origins : true,
+    origin: devMode ? true : (origins.length ? origins : true),
     methods: ['GET', 'POST'],
     credentials: true,
   };

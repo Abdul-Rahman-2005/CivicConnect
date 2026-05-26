@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import Navbar from '@/components/ui/Navbar';
-import Sidebar from '@/components/ui/Sidebar';
+import DashboardLayout from '@/components/ui/DashboardLayout';
 import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
@@ -91,94 +90,89 @@ function HigherAuthorityDashboardContent() {
   };
 
   return (
-    <div className="min-h-screen bg-brand-white">
-      <Navbar />
-      <div className="flex">
-        <Sidebar role="higher_authority" />
-        
-        <main className="flex-1 p-6 lg:p-10 max-w-7xl mx-auto">
-          <header className="mb-10 animate-in">
-            <h1 className="text-3xl font-extrabold text-brand-navy tracking-tight">Regional Oversight</h1>
-            <p className="text-brand-slate font-medium mt-1">Managing municipality approvals and regional performance.</p>
-          </header>
+    <DashboardLayout role="higher_authority">
+      <main className="flex-1 p-6 lg:p-10 max-w-7xl mx-auto">
+        <header className="mb-10 animate-in">
+          <h1 className="text-3xl font-extrabold text-brand-navy tracking-tight">Regional Oversight</h1>
+          <p className="text-brand-slate font-medium mt-1">Managing municipality approvals and regional performance.</p>
+        </header>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-            <StatsCard label="Pending Orgs" value={stats.pendingMunicipalities} icon={<ShieldAlert className="w-5 h-5" />} color="orange" />
-            <StatsCard label="Active Panchayats" value={stats.activeMunicipalities} icon={<Building2 className="w-5 h-5" />} color="navy" />
-            <StatsCard label="Region Compliance" value={stats.regionCompliance} icon={<CheckCircle2 className="w-5 h-5" />} color="emerald" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+          <StatsCard label="Pending Orgs" value={stats.pendingMunicipalities} icon={<ShieldAlert className="w-5 h-5" />} color="orange" />
+          <StatsCard label="Active Panchayats" value={stats.activeMunicipalities} icon={<Building2 className="w-5 h-5" />} color="navy" />
+          <StatsCard label="Region Compliance" value={stats.regionCompliance} icon={<CheckCircle2 className="w-5 h-5" />} color="emerald" />
+        </div>
+
+        <section>
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-xl font-bold text-brand-navy">Municipality Approval Queue</h2>
+            <Badge variant="pending">{pendingMunicipalities.length} Pending</Badge>
           </div>
 
-          <section>
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-brand-navy">Municipality Approval Queue</h2>
-              <Badge variant="pending">{pendingMunicipalities.length} Pending</Badge>
-            </div>
-
-            <Card className="p-0 overflow-hidden border-slate-100">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50 border-b border-slate-100">
-                      <th className="px-6 py-4 text-[10px] font-black text-brand-slate uppercase tracking-widest">Organization Details</th>
-                      <th className="px-6 py-4 text-[10px] font-black text-brand-slate uppercase tracking-widest">Local Jurisdiction</th>
-                      <th className="px-6 py-4 text-[10px] font-black text-brand-slate uppercase tracking-widest text-right">Actions</th>
+          <Card className="p-0 overflow-hidden border-slate-100">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-100">
+                    <th className="px-6 py-4 text-[10px] font-black text-brand-slate uppercase tracking-widest">Organization Details</th>
+                    <th className="px-6 py-4 text-[10px] font-black text-brand-slate uppercase tracking-widest">Local Jurisdiction</th>
+                    <th className="px-6 py-4 text-[10px] font-black text-brand-slate uppercase tracking-widest text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {pendingMunicipalities.map((muni) => (
+                    <tr key={muni._id} className="hover:bg-slate-50/50 transition-colors">
+                      <td className="px-6 py-5">
+                        <div className="flex flex-col">
+                          <span className="font-extrabold text-brand-navy">{muni.organizationName}</span>
+                          <span className="text-[10px] font-bold text-brand-slate/60 mt-0.5">{muni.email}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-5">
+                        <div className="flex flex-col text-xs font-bold text-brand-slate">
+                          <span>{muni.location.state} • {muni.location.district}</span>
+                          <span className="text-[10px] font-medium text-brand-slate/60">{muni.location.city}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-5 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <Button 
+                            variant="gold" 
+                            size="sm" 
+                            className="px-3 py-1.5 h-auto text-[10px] font-black"
+                            disabled={updating === muni._id}
+                            onClick={() => handleApproval(muni._id, 'approve')}
+                          >
+                            {updating === muni._id ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Check className="w-3 h-3 mr-1" /> APPROVE</>}
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="px-3 py-1.5 h-auto text-[10px] font-black text-brand-red hover:bg-red-50"
+                            disabled={updating === muni._id}
+                            onClick={() => handleApproval(muni._id, 'reject')}
+                          >
+                            <X className="w-3 h-3 mr-1" /> REJECT
+                          </Button>
+                        </div>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-50">
-                    {pendingMunicipalities.map((muni) => (
-                      <tr key={muni._id} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="px-6 py-5">
-                          <div className="flex flex-col">
-                            <span className="font-extrabold text-brand-navy">{muni.organizationName}</span>
-                            <span className="text-[10px] font-bold text-brand-slate/60 mt-0.5">{muni.email}</span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-5">
-                          <div className="flex flex-col text-xs font-bold text-brand-slate">
-                            <span>{muni.location.state} • {muni.location.district}</span>
-                            <span className="text-[10px] font-medium text-brand-slate/60">{muni.location.city}</span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-5 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <Button 
-                              variant="gold" 
-                              size="sm" 
-                              className="px-3 py-1.5 h-auto text-[10px] font-black"
-                              disabled={updating === muni._id}
-                              onClick={() => handleApproval(muni._id, 'approve')}
-                            >
-                              {updating === muni._id ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Check className="w-3 h-3 mr-1" /> APPROVE</>}
-                            </Button>
-                            <Button 
-                              variant="ghost" 
-                              size="sm" 
-                              className="px-3 py-1.5 h-auto text-[10px] font-black text-brand-red hover:bg-red-50"
-                              disabled={updating === muni._id}
-                              onClick={() => handleApproval(muni._id, 'reject')}
-                            >
-                              <X className="w-3 h-3 mr-1" /> REJECT
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                    
-                    {pendingMunicipalities.length === 0 && !loading && (
-                      <tr>
-                        <td colSpan="3" className="px-6 py-20 text-center text-brand-slate font-medium">
-                          No pending municipality registrations for this region.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
-          </section>
-        </main>
-      </div>
-    </div>
+                  ))}
+                  
+                  {pendingMunicipalities.length === 0 && !loading && (
+                    <tr>
+                      <td colSpan="3" className="px-6 py-20 text-center text-brand-slate font-medium">
+                        No pending municipality registrations for this region.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </section>
+      </main>
+    </DashboardLayout>
   );
 }
 
