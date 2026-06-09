@@ -76,8 +76,16 @@ const userSchema = new mongoose.Schema(
   }
 );
 
+const { normalizeLocationName } = require('../utils/locationUtils');
+
 // Encrypt password using bcrypt
 userSchema.pre('save', async function () {
+  if (this.location) {
+    if (this.location.state) this.location.state = normalizeLocationName(this.location.state);
+    if (this.location.district) this.location.district = normalizeLocationName(this.location.district);
+    if (this.location.city) this.location.city = normalizeLocationName(this.location.city);
+  }
+
   if (!this.isModified('password')) {
     return;
   }

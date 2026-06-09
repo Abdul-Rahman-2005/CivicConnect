@@ -55,6 +55,7 @@ app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/regions', require('./routes/regionRoutes'));
 app.use('/api/analytics', require('./routes/analyticsRoutes'));
 app.use('/api/intelligence', require('./routes/intelligenceRoutes'));
+app.use('/api/debug', require('./routes/debugRoutes'));
 
 app.get('/', (req, res) => {
   res.json({ message: 'Welcome to CivicConnect API' });

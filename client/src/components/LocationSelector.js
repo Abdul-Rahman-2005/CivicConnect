@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import SearchableSelect from './SearchableSelect';
 import { apiFetch } from '@/utils/api';
+import { Loader2 } from 'lucide-react';
 
 /**
  * Cascading state → district → city/panchayat. Fetches data from backend APIs.
@@ -16,62 +17,118 @@ export default function LocationSelector({
   const [states, setStates] = useState([]);
   const [districts, setDistricts] = useState([]);
   const [cities, setCities] = useState([]);
+  const [loading, setLoading] = useState({ states: false, districts: false, cities: false });
+  const [fetchError, setFetchError] = useState('');
 
   useEffect(() => {
+    setLoading(prev => ({ ...prev, states: true }));
+    setFetchError('');
     apiFetch('/api/regions/states')
-      .then(r => setStates(r.data.map(s => s.name)))
-      .catch(console.error);
+      .then(r => {
+        setStates(r.data.map(s => s.name));
+      })
+      .catch(err => {
+        console.error(err);
+        setFetchError('Failed to load states.');
+      })
+      .finally(() => {
+        setLoading(prev => ({ ...prev, states: false }));
+      });
   }, []);
 
   useEffect(() => {
     if (stateValue) {
+      setLoading(prev => ({ ...prev, districts: true }));
+      setFetchError('');
       apiFetch(`/api/regions/districts/${stateValue}`)
-        .then(r => setDistricts(r.data.map(d => d.name)))
-        .catch(console.error);
+        .then(r => {
+          setDistricts(r.data.map(d => d.name));
+        })
+        .catch(err => {
+          console.error(err);
+          setFetchError('Failed to load districts.');
+        })
+        .finally(() => {
+          setLoading(prev => ({ ...prev, districts: false }));
+        });
     } else {
       setDistricts([]);
+      setCities([]);
     }
   }, [stateValue]);
 
   useEffect(() => {
     if (districtValue) {
+      setLoading(prev => ({ ...prev, cities: true }));
+      setFetchError('');
       apiFetch(`/api/regions/cities/${districtValue}`)
-        .then(r => setCities(r.data))
-        .catch(console.error);
+        .then(r => {
+          setCities(r.data.map(c => typeof c === 'string' ? c : c.name));
+        })
+        .catch(err => {
+          console.error(err);
+          setFetchError('Failed to load cities.');
+        })
+        .finally(() => {
+          setLoading(prev => ({ ...prev, cities: false }));
+        });
     } else {
       setCities([]);
     }
   }, [districtValue]);
 
-  const districtDisabled = disabled || !stateValue;
-  const cityDisabled = disabled || !stateValue || !districtValue;
+  const districtDisabled = disabled || !stateValue || loading.states || loading.districts;
+  const cityDisabled = disabled || !stateValue || !districtValue || loading.districts || loading.cities;
 
   return (
     <>
-      <SearchableSelect
-        placeholder="State"
-        value={stateValue}
-        options={states}
-        disabled={disabled}
-        error={errors.state}
-        onChange={(s) => onChange({ state: s, district: '', city: '' })}
-      />
-      <SearchableSelect
-        placeholder="District"
-        value={districtValue}
-        options={districts}
-        disabled={districtDisabled}
-        error={errors.district}
-        onChange={(d) => onChange({ district: d, city: '' })}
-      />
-      <SearchableSelect
-        placeholder="City/Panchayat"
-        value={cityValue}
-        options={cities}
-        disabled={cityDisabled}
-        error={errors.city}
-        onChange={(c) => onChange({ city: c })}
-      />
+      {fetchError && (
+        <div className="col-span-full text-xs font-semibold text-brand-red mb-1 bg-brand-red/10 border border-brand-red/20 px-3 py-2 rounded-xl">
+          {fetchError}
+        </div>
+      )}
+
+      <div className="relative w-full">
+        <SearchableSelect
+          placeholder={loading.states ? "Loading States..." : "State"}
+          value={stateValue}
+          options={states}
+          disabled={disabled || loading.states}
+          error={errors.state}
+          onChange={(s) => onChange({ state: s, district: '', city: '' })}
+        />
+        {loading.states && (
+          <Loader2 className="absolute right-9 top-[13px] w-4 h-4 animate-spin text-brand-gold pointer-events-none" />
+        )}
+      </div>
+
+      <div className="relative w-full">
+        <SearchableSelect
+          placeholder={loading.districts ? "Loading Districts..." : "District"}
+          value={districtValue}
+          options={districts}
+          disabled={districtDisabled}
+          error={errors.district}
+          onChange={(d) => onChange({ district: d, city: '' })}
+        />
+        {loading.districts && (
+          <Loader2 className="absolute right-9 top-[13px] w-4 h-4 animate-spin text-brand-gold pointer-events-none" />
+        )}
+      </div>
+
+      <div className="relative w-full">
+        <SearchableSelect
+          placeholder={loading.cities ? "Loading Cities..." : "City/Panchayat"}
+          value={cityValue}
+          options={cities}
+          disabled={cityDisabled}
+          error={errors.city}
+          onChange={(c) => onChange({ city: c })}
+        />
+        {loading.cities && (
+          <Loader2 className="absolute right-9 top-[13px] w-4 h-4 animate-spin text-brand-gold pointer-events-none" />
+        )}
+      </div>
     </>
   );
 }

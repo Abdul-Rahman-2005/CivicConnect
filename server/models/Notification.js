@@ -35,6 +35,8 @@ const notificationSchema = new mongoose.Schema(
         'approval',
         'rejection',
         'security_alert',
+        'warning',
+        'unassigned_issue',
       ],
       required: true,
     },

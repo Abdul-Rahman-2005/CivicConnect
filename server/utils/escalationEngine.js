@@ -23,6 +23,7 @@ const initEscalationEngine = () => {
 
         for (const issue of staleIssues) {
           issue.isEscalated = true;
+          issue.escalatedDate = new Date();
           issue.history.push({
             status: 'Pending',
             comment: 'Automatically escalated due to no action for 3 days',

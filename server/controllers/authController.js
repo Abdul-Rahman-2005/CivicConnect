@@ -15,6 +15,8 @@ const generateToken = (user) => {
   );
 };
 
+const { normalizeLocationName } = require('../utils/locationUtils');
+
 // @desc    Register Citizen
 // @route   POST /api/auth/signup/citizen
 // @access  Public
@@ -33,7 +35,11 @@ exports.signupCitizen = async (req, res) => {
       email,
       phone,
       password,
-      location: { state, district, city },
+      location: { 
+        state: normalizeLocationName(state), 
+        district: normalizeLocationName(district), 
+        city: normalizeLocationName(city) 
+      },
       role: 'citizen',
       approvalStatus: 'approved', // Auto approved after OTP
       otp: { code: otpCode, expiresAt: otpExpires }
@@ -61,7 +67,11 @@ exports.signupMunicipality = async (req, res) => {
       organizationName,
       email,
       password,
-      location: { state, district, city },
+      location: { 
+        state: normalizeLocationName(state), 
+        district: normalizeLocationName(district), 
+        city: normalizeLocationName(city) 
+      },
       role: 'municipality',
       approvalStatus: 'pending',
       isVerified: true // Assuming official emails don't need OTP for now, or add if needed
@@ -90,7 +100,11 @@ exports.signupHigherAuthority = async (req, res) => {
       name,
       email,
       password,
-      location: { state, district, city },
+      location: { 
+        state: normalizeLocationName(state), 
+        district: normalizeLocationName(district), 
+        city: normalizeLocationName(city) 
+      },
       role: 'higher_authority',
       approvalStatus: 'pending'
     });

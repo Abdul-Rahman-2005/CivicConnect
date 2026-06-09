@@ -352,3 +352,177 @@ exports.updatePlatformSettings = async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 };
+
+// ==========================================
+// ADMIN LOCATION DATABASE MANAGEMENT (PHASE 7)
+// ==========================================
+
+// @desc    Get all states (active + inactive) for admin
+// @route   GET /api/admin/regions/states
+exports.getAdminStates = async (req, res) => {
+  try {
+    const State = require('../models/State');
+    const states = await State.find().sort({ name: 1 });
+    res.json({ success: true, data: states });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Get all districts for state (active + inactive) for admin
+// @route   GET /api/admin/regions/districts/:stateName
+exports.getAdminDistricts = async (req, res) => {
+  try {
+    const District = require('../models/District');
+    const districts = await District.find({ stateName: req.params.stateName }).sort({ name: 1 });
+    res.json({ success: true, data: districts });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Get all cities for district (active + inactive) for admin
+// @route   GET /api/admin/regions/cities/:districtName
+exports.getAdminCities = async (req, res) => {
+  try {
+    const City = require('../models/City');
+    const cities = await City.find({ districtName: req.params.districtName }).sort({ name: 1 });
+    res.json({ success: true, data: cities });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Add a new district
+// @route   POST /api/admin/regions/districts
+exports.addAdminDistrict = async (req, res) => {
+  try {
+    const District = require('../models/District');
+    const { name, stateName, stateCode } = req.body;
+    if (!name || !stateName || !stateCode) {
+      return res.status(400).json({ success: false, message: 'All fields (name, stateName, stateCode) are required' });
+    }
+    
+    // Check if district already exists in this state
+    const existing = await District.findOne({ name: name, stateName: stateName });
+    if (existing) {
+      return res.status(400).json({ success: false, message: 'District already exists in this state' });
+    }
+
+    const district = await District.create({ name, stateName, stateCode, isActive: true });
+    res.status(201).json({ success: true, data: district });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Add a new city
+// @route   POST /api/admin/regions/cities
+exports.addAdminCity = async (req, res) => {
+  try {
+    const City = require('../models/City');
+    const { name, districtName, stateName } = req.body;
+    if (!name || !districtName || !stateName) {
+      return res.status(400).json({ success: false, message: 'All fields (name, districtName, stateName) are required' });
+    }
+
+    // Check if city already exists in this district
+    const existing = await City.findOne({ name: name, districtName: districtName, stateName: stateName });
+    if (existing) {
+      return res.status(400).json({ success: false, message: 'City already exists in this district' });
+    }
+
+    const city = await City.create({ name, districtName, stateName, isActive: true });
+    res.status(201).json({ success: true, data: city });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Edit state / toggle active
+// @route   PATCH /api/admin/regions/states/:id
+exports.editAdminState = async (req, res) => {
+  try {
+    const State = require('../models/State');
+    const { name, code, type, isActive } = req.body;
+    const state = await State.findById(req.params.id);
+    if (!state) return res.status(404).json({ success: false, message: 'State not found' });
+
+    if (name !== undefined) state.name = name;
+    if (code !== undefined) state.code = code;
+    if (type !== undefined) state.type = type;
+    if (isActive !== undefined) state.isActive = isActive;
+
+    await state.save();
+    res.json({ success: true, data: state });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Edit district / toggle active
+// @route   PATCH /api/admin/regions/districts/:id
+exports.editAdminDistrict = async (req, res) => {
+  try {
+    const District = require('../models/District');
+    const { name, isActive } = req.body;
+    const district = await District.findById(req.params.id);
+    if (!district) return res.status(404).json({ success: false, message: 'District not found' });
+
+    if (name !== undefined) district.name = name;
+    if (isActive !== undefined) district.isActive = isActive;
+
+    await district.save();
+    res.json({ success: true, data: district });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Edit city / toggle active
+// @route   PATCH /api/admin/regions/cities/:id
+exports.editAdminCity = async (req, res) => {
+  try {
+    const City = require('../models/City');
+    const { name, isActive } = req.body;
+    const city = await City.findById(req.params.id);
+    if (!city) return res.status(404).json({ success: false, message: 'City not found' });
+
+    if (name !== undefined) city.name = name;
+    if (isActive !== undefined) city.isActive = isActive;
+
+    await city.save();
+    res.json({ success: true, data: city });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Search locations across State, District, and City
+// @route   GET /api/admin/regions/search
+exports.searchAdminLocations = async (req, res) => {
+  try {
+    const State = require('../models/State');
+    const District = require('../models/District');
+    const City = require('../models/City');
+    const q = req.query.q;
+    if (!q || typeof q !== 'string') {
+      return res.json({ success: true, data: { states: [], districts: [], cities: [] } });
+    }
+
+    const regex = new RegExp(q.trim(), 'i');
+
+    const [states, districts, cities] = await Promise.all([
+      State.find({ name: { $regex: regex } }).limit(20),
+      District.find({ name: { $regex: regex } }).limit(20),
+      City.find({ name: { $regex: regex } }).limit(50)
+    ]);
+
+    res.json({
+      success: true,
+      data: { states, districts, cities }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};

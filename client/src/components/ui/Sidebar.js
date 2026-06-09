@@ -43,6 +43,7 @@ const Sidebar = ({ role }) => {
     ],
     higher_authority: [
       { name: 'Approvals', icon: <ShieldAlert />, href: '/higher-authority/dashboard' },
+      { name: 'Escalated', icon: <ShieldAlert />, href: '/higher-authority/dashboard/escalated' },
       { name: 'Intelligence', icon: <Brain />, href: '/higher-authority/dashboard/intelligence' },
       { name: 'Regional Map', icon: <MapIcon />, href: '/higher-authority/dashboard/map' },
       { name: 'Performance', icon: <Trophy />, href: '/higher-authority/dashboard/performance' },
@@ -56,6 +57,7 @@ const Sidebar = ({ role }) => {
       { name: 'Audit Logs', icon: <Shield />, href: '/admin/dashboard/audit' },
       { name: 'Issue Search', icon: <Search />, href: '/admin/dashboard/search' },
       { name: 'Authorities', icon: <Users />, href: '/admin/dashboard/authorities' },
+      { name: 'Locations', icon: <MapIcon />, href: '/admin/dashboard/locations' },
       { name: 'Settings', icon: <Settings />, href: '/admin/dashboard/settings' },
     ],
   };

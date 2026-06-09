@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/utils/api';
 import { useRealtimeSync } from '@/hooks/useRealtimeSync';
+import { formatLocationName } from '@/utils/locationUtils';
 
 export default function HigherAuthorityDashboard() {
   return (
@@ -130,8 +131,8 @@ function HigherAuthorityDashboardContent() {
                       </td>
                       <td className="px-6 py-5">
                         <div className="flex flex-col text-xs font-bold text-brand-slate">
-                          <span>{muni.location.state} • {muni.location.district}</span>
-                          <span className="text-[10px] font-medium text-brand-slate/60">{muni.location.city}</span>
+                          <span>{formatLocationName(muni.location.state)} • {formatLocationName(muni.location.district)}</span>
+                          <span className="text-[10px] font-medium text-brand-slate/60">{formatLocationName(muni.location.city)}</span>
                         </div>
                       </td>
                       <td className="px-6 py-5 text-right">

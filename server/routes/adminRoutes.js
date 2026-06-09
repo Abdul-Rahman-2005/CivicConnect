@@ -13,12 +13,32 @@ const {
   getRecentActivity,
   getPlatformSettings,
   updatePlatformSettings,
+  getAdminStates,
+  getAdminDistricts,
+  getAdminCities,
+  addAdminDistrict,
+  addAdminCity,
+  editAdminState,
+  editAdminDistrict,
+  editAdminCity,
+  searchAdminLocations,
 } = require('../controllers/adminController');
 const { protect, authorize } = require('../middleware/auth');
 const { logActivity } = require('../middleware/logger');
 
 router.use(protect);
 router.use(authorize('admin'));
+
+// Location Database Management (Phase 7)
+router.get('/regions/states', getAdminStates);
+router.get('/regions/districts/:stateName', getAdminDistricts);
+router.get('/regions/cities/:districtName', getAdminCities);
+router.get('/regions/search', searchAdminLocations);
+router.post('/regions/districts', logActivity('Add District', 'Location'), addAdminDistrict);
+router.post('/regions/cities', logActivity('Add City', 'Location'), addAdminCity);
+router.patch('/regions/states/:id', logActivity('Edit State', 'Location'), editAdminState);
+router.patch('/regions/districts/:id', logActivity('Edit District', 'Location'), editAdminDistrict);
+router.patch('/regions/cities/:id', logActivity('Edit City', 'Location'), editAdminCity);
 
 router.get('/pending-authorities', getPendingAuthorities);
 router.get('/authorities', listAuthorities);

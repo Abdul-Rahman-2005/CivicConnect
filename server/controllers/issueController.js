@@ -1,77 +1,306 @@
 const Issue = require('../models/Issue');
 const Municipality = require('../models/Municipality');
+const User = require('../models/User');
 const { createNotification, emitRealtimeEvent } = require('../utils/notificationService');
 const { calculatePriorityWithContext } = require('../services/priorityEngine');
 const { cache } = require('../services/cacheStore');
+const { reverseGeocode } = require('../services/geocodeService');
+const { manualLog } = require('../middleware/logger');
+const { normalizeLocationName } = require('../utils/locationUtils');
 
 // @desc    Report a new issue
 // @route   POST /api/issues
 // @access  Private (Citizen)
 exports.reportIssue = async (req, res) => {
-  const { category, description, lat, lng, address, accuracy } = req.body;
-  const mediaUrl = req.file ? req.file.path : req.body.mediaUrl;
-  const mediaPublicId = req.file ? req.file.filename : null;
+  try {
+    const { category, description, lat, lng, address, accuracy } = req.body;
+    const mediaUrl = req.file ? req.file.path : req.body.mediaUrl;
+    const mediaPublicId = req.file ? req.file.filename : null;
 
-  // Find municipality for these coordinates
-  const municipality = await Municipality.findOne({
-    boundary: {
-      $geoIntersects: {
-        $geometry: {
-          type: 'Point',
-          coordinates: [parseFloat(lng), parseFloat(lat)],
-        },
+    const parsedLat = parseFloat(lat);
+    const parsedLng = parseFloat(lng);
+
+    let geocoded = null;
+    let failureReason = null;
+    let isApproved = false;
+    let municipality = null;
+
+    // Step 1: Reverse geocode to extract structured address
+    try {
+      geocoded = await reverseGeocode(parsedLat, parsedLng);
+    } catch (err) {
+      failureReason = `Reverse geocoding failed: ${err.message}`;
+    }
+
+    if (!geocoded || (!geocoded.state && !geocoded.district)) {
+      failureReason = failureReason || 'GPS jurisdiction verification failed: reverse geocode did not return valid state/district';
+    }
+
+    if (!failureReason) {
+      // Step 2: State and District validation via database
+      const State = require('../models/State');
+      const District = require('../models/District');
+      const escapeRegExp = (str) => str ? str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '';
+
+      const geocodedStateNorm = geocoded.state;
+      const geocodedDistrictNorm = geocoded.district;
+
+      const matchedState = await State.findOne({
+        name: { $regex: new RegExp('^' + escapeRegExp(geocodedStateNorm) + '$', 'i') }
+      });
+      if (matchedState) {
+        const districtValid = await District.findOne({
+          stateName: matchedState.name,
+          name: { $regex: new RegExp('^' + escapeRegExp(geocodedDistrictNorm) + '$', 'i') }
+        });
+        if (!districtValid) {
+          console.warn(`[Assignment Warning] District "${geocodedDistrictNorm}" not matching official list for state "${geocodedStateNorm}"`);
+        }
+      }
+
+      // Step 3: Find municipality — pincode-based lookup first
+      if (geocoded.pincode) {
+        municipality = await Municipality.findOne({
+          pincodes: geocoded.pincode,
+        });
+      }
+
+      // Fallback — try state+district+city match
+      if (!municipality && geocoded.state && geocoded.district && geocoded.city) {
+        municipality = await Municipality.findOne({
+          state: geocoded.state,
+          district: geocoded.district,
+          city: geocoded.city,
+        });
+      }
+
+      // Fallback — try state+district match
+      if (!municipality && geocoded.state && geocoded.district) {
+        municipality = await Municipality.findOne({
+          state: geocoded.state,
+          district: geocoded.district,
+        });
+      }
+
+      // Fallback — polygon $geoIntersects lookup
+      if (!municipality) {
+        municipality = await Municipality.findOne({
+          boundary: {
+            $geoIntersects: {
+              $geometry: {
+                type: 'Point',
+                coordinates: [parsedLng, parsedLat],
+              },
+            },
+          },
+        });
+      }
+
+      let muniUser = null;
+      if (municipality && municipality.adminUser) {
+        muniUser = await User.findById(municipality.adminUser);
+      }
+
+      // Fallback — Check directly in User collection for a registered municipality
+      if (!muniUser && geocoded.state && geocoded.district && geocoded.city) {
+        muniUser = await User.findOne({
+          role: 'municipality',
+          'location.state': geocoded.state,
+          'location.district': geocoded.district,
+          'location.city': geocoded.city,
+        });
+
+        if (muniUser) {
+          // Sync Municipality document
+          municipality = await Municipality.findOne({ adminUser: muniUser._id });
+          if (!municipality) {
+            municipality = await Municipality.create({
+              name: muniUser.organizationName || muniUser.name,
+              state: muniUser.location.state,
+              district: muniUser.location.district,
+              city: muniUser.location.city,
+              adminUser: muniUser._id,
+              pincodes: geocoded.pincode ? [geocoded.pincode] : [],
+            });
+          }
+        }
+      }
+
+      // Fallback 2: district level municipality user
+      if (!muniUser && geocoded.state && geocoded.district) {
+        muniUser = await User.findOne({
+          role: 'municipality',
+          'location.state': geocoded.state,
+          'location.district': geocoded.district,
+        });
+        if (muniUser) {
+          municipality = await Municipality.findOne({ adminUser: muniUser._id });
+          if (!municipality) {
+            municipality = await Municipality.create({
+              name: muniUser.organizationName || muniUser.name,
+              state: muniUser.location.state,
+              district: muniUser.location.district,
+              city: muniUser.location.city,
+              adminUser: muniUser._id,
+              pincodes: geocoded.pincode ? [geocoded.pincode] : [],
+            });
+          }
+        }
+      }
+
+      // Step 4: Verify Municipality Approval Status
+      if (!municipality) {
+        failureReason = 'Municipality validation failed: no municipality registered for this jurisdiction';
+      } else if (!muniUser) {
+        failureReason = 'Municipality validation failed: municipality document found but has no registered admin user';
+      } else if (muniUser.approvalStatus !== 'approved') {
+        failureReason = `Municipality approval validation failed: administrator account approval status is "${muniUser.approvalStatus}" (needs to be approved)`;
+      } else if (muniUser.isActive !== true) {
+        failureReason = 'Municipality status validation failed: administrator account is inactive/suspended';
+      } else {
+        isApproved = true;
+      }
+    }
+
+    const isAssigned = !!(isApproved && municipality && municipality.adminUser);
+
+    const debugInfo = {
+      coordinates: [parsedLng, parsedLat],
+      reverseGeocode: geocoded || {},
+      state: geocoded ? geocoded.state : '',
+      district: geocoded ? geocoded.district : '',
+      municipality: municipality ? municipality.name : '',
+      municipalityFound: !!municipality,
+      municipalityApproved: isApproved,
+      assignedMunicipality: municipality ? municipality._id : null,
+      assignmentStatus: isAssigned ? 'Assigned' : 'Unassigned',
+      failureReason: failureReason || '',
+    };
+
+    // Step 5: Create the issue
+    const issue = await Issue.create({
+      category,
+      description,
+      mediaUrl,
+      mediaPublicId,
+      mediaResourceType: req.file ? req.file.resource_type : 'image',
+      location: {
+        type: 'Point',
+        coordinates: [parsedLng, parsedLat],
       },
-    },
-  });
-
-  const issue = await Issue.create({
-    category,
-    description,
-    mediaUrl,
-    mediaPublicId,
-    mediaResourceType: req.file ? req.file.resource_type : 'image',
-    location: {
-      type: 'Point',
-      coordinates: [parseFloat(lng), parseFloat(lat)],
-    },
-    address,
-    accuracy,
-    reportedBy: req.user._id,
-    assignedTo: municipality ? municipality.adminUser : null,
-  });
-
-  // Notify Municipality
-  if (municipality && municipality.adminUser) {
-    await createNotification({
-      recipient: municipality.adminUser,
-      sender: req.user._id,
-      role: 'municipality',
-      title: 'New Issue Assigned',
-      message: `A new ${category} issue has been reported at ${address}.`,
-      type: 'issue_assigned',
-      priority: 'medium',
-      relatedIssue: issue._id,
+      address,
+      accuracy,
+      reportedBy: req.user._id,
+      assignedTo: isAssigned ? municipality.adminUser : null,
+      assignedMunicipality: isAssigned ? municipality._id : null,
+      assignmentStatus: isAssigned ? 'Assigned' : 'Unassigned',
+      geocodedAddress: geocoded ? {
+        state: geocoded.state,
+        district: geocoded.district,
+        city: geocoded.city,
+        pincode: geocoded.pincode,
+      } : undefined,
+      assignmentDebug: debugInfo,
     });
+
+    // Step 6: Notifications & logging based on assignment
+    if (isAssigned) {
+      // Notify the assigned municipality
+      await createNotification({
+        recipient: municipality.adminUser,
+        sender: req.user._id,
+        role: 'municipality',
+        title: 'New Issue Assigned',
+        message: `A new ${category} issue has been reported at ${address}.`,
+        type: 'issue_assigned',
+        priority: 'medium',
+        relatedIssue: issue._id,
+      });
+
+      // Log assignment to ActivityLog
+      await manualLog({
+        user: req.user._id,
+        role: req.user.role,
+        action: 'Auto-Assigned Issue to Municipality',
+        targetType: 'Issue',
+        targetId: issue._id,
+        metadata: debugInfo,
+      });
+    } else {
+      // Notify Admins about the failure
+      const admins = await User.find({ role: 'admin' }).select('_id');
+      for (const admin of admins) {
+        await createNotification({
+          recipient: admin._id,
+          sender: req.user._id,
+          role: 'admin',
+          title: 'Issue Assignment Failed',
+          message: `A ${category} issue at "${address}" could not be assigned. Reason: ${failureReason || 'No matching municipality'}.`,
+          type: 'unassigned_issue',
+          priority: 'high',
+          relatedIssue: issue._id,
+        });
+      }
+
+      // No municipality found — notify Higher Authorities in the district/state
+      const haFilter = {
+        role: 'higher_authority',
+        approvalStatus: 'approved',
+        isActive: true,
+      };
+      if (geocoded && geocoded.state) haFilter['location.state'] = geocoded.state;
+      if (geocoded && geocoded.district) haFilter['location.district'] = geocoded.district;
+
+      const higherAuthorities = await User.find(haFilter).select('_id');
+
+      for (const ha of higherAuthorities) {
+        await createNotification({
+          recipient: ha._id,
+          sender: req.user._id,
+          role: 'higher_authority',
+          title: 'Unassigned Issue — No Municipality Found',
+          message: `A ${category} issue at "${address}" could not be assigned to any municipality. Pincode: ${geocoded?.pincode || 'N/A'}, District: ${geocoded?.district || 'N/A'}.`,
+          type: 'unassigned_issue',
+          priority: 'high',
+          relatedIssue: issue._id,
+        });
+      }
+
+      // Log assignment failure
+      await manualLog({
+        user: req.user._id,
+        role: req.user.role,
+        action: 'Issue Assignment Failed',
+        targetType: 'Issue',
+        targetId: issue._id,
+        metadata: debugInfo,
+      });
+    }
+
+    // Calculate AI priority
+    const aiPriority = await calculatePriorityWithContext(issue).catch(() => null);
+
+    // Invalidate intelligence caches
+    await cache.invalidate('intel:');
+
+    // Realtime: broadcast new issue to dashboards and maps
+    emitRealtimeEvent('issue:new', {
+      _id: issue._id, category: issue.category, status: issue.status,
+      address: issue.address, location: issue.location,
+      assignmentStatus: issue.assignmentStatus,
+      aiPriority: aiPriority ? aiPriority.priority : null,
+    }, ['admin_global', 'platform_global']);
+
+    res.status(201).json({
+      success: true,
+      data: issue,
+      assignedToMunicipality: isAssigned ? municipality.name : 'Unassigned',
+      assignmentStatus: issue.assignmentStatus,
+    });
+  } catch (err) {
+    console.error('Report Issue Error:', err);
+    res.status(500).json({ message: err.message || 'Failed to report issue' });
   }
-
-  // Calculate AI priority
-  const aiPriority = await calculatePriorityWithContext(issue).catch(() => null);
-
-  // Invalidate intelligence caches
-  await cache.invalidate('intel:');
-
-  // Realtime: broadcast new issue to dashboards and maps
-  emitRealtimeEvent('issue:new', {
-    _id: issue._id, category: issue.category, status: issue.status,
-    address: issue.address, location: issue.location,
-    aiPriority: aiPriority ? aiPriority.priority : null,
-  }, ['admin_global', 'platform_global']);
-
-  res.status(201).json({
-    success: true,
-    data: issue,
-    assignedToMunicipality: municipality ? municipality.name : 'Unassigned',
-  });
 };
 
 // @desc    Get user's reported issues
@@ -219,8 +448,8 @@ exports.getMapIssues = async (req, res) => {
     const User = require('../models/User');
     const loc = req.user.location || {};
     const muniFilter = { role: 'municipality' };
-    if (loc.state) muniFilter['location.state'] = loc.state;
-    if (loc.district) muniFilter['location.district'] = loc.district;
+    if (loc.state) muniFilter['location.state'] = normalizeLocationName(loc.state);
+    if (loc.district) muniFilter['location.district'] = normalizeLocationName(loc.district);
     const munis = await User.find(muniFilter).select('_id');
     const muniIds = munis.map((m) => m._id);
     query.assignedTo = muniIds.length ? { $in: muniIds } : { $in: [] };
@@ -244,8 +473,8 @@ exports.getAllIssues = async (req, res) => {
       const User = require('../models/User');
       const loc = req.user.location || {};
       const muniFilter = { role: 'municipality' };
-      if (loc.state) muniFilter['location.state'] = loc.state;
-      if (loc.district) muniFilter['location.district'] = loc.district;
+      if (loc.state) muniFilter['location.state'] = normalizeLocationName(loc.state);
+      if (loc.district) muniFilter['location.district'] = normalizeLocationName(loc.district);
       const munis = await User.find(muniFilter).select('_id');
       const muniIds = munis.map((m) => m._id);
       query.assignedTo = muniIds.length ? { $in: muniIds } : { $in: [] };
@@ -406,8 +635,8 @@ exports.searchIssues = async (req, res) => {
       const User = require('../models/User');
       const loc = req.user.location || {};
       const muniFilter = { role: 'municipality' };
-      if (loc.state) muniFilter['location.state'] = loc.state;
-      if (loc.district) muniFilter['location.district'] = loc.district;
+      if (loc.state) muniFilter['location.state'] = normalizeLocationName(loc.state);
+      if (loc.district) muniFilter['location.district'] = normalizeLocationName(loc.district);
       const munis = await User.find(muniFilter).select('_id');
       const muniIds = munis.map((m) => m._id);
       query.assignedTo = muniIds.length ? { $in: muniIds } : { $in: [] };

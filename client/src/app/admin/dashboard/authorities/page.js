@@ -9,6 +9,7 @@ import Input from '@/components/ui/Input';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { apiFetch } from '@/utils/api';
 import { Check, X, Loader2, Ban, RotateCcw, Eye } from 'lucide-react';
+import { formatLocationName } from '@/utils/locationUtils';
 
 export default function AdminAuthoritiesPage() {
   return (
@@ -112,8 +113,8 @@ function AuthoritiesContent() {
                     <td className="px-4 py-4 font-bold text-brand-navy text-sm">{a.name}</td>
                     <td className="px-4 py-4 text-xs text-brand-slate">{a.email}</td>
                     <td className="px-4 py-4 text-xs text-brand-slate">{a.phone || '—'}</td>
-                    <td className="px-4 py-4 text-xs">{a.location?.state || '—'}</td>
-                    <td className="px-4 py-4 text-xs">{a.location?.district || '—'}</td>
+                    <td className="px-4 py-4 text-xs">{formatLocationName(a.location?.state) || '—'}</td>
+                    <td className="px-4 py-4 text-xs">{formatLocationName(a.location?.district) || '—'}</td>
                     <td className="px-4 py-4"><Badge variant={a.approvalStatus}>{a.approvalStatus}</Badge></td>
                     <td className="px-4 py-4 text-xs font-bold">{a.isActive === false ? 'Suspended' : 'Active'}</td>
                     <td className="px-4 py-4 text-[10px] text-brand-slate">{a.approvedAt ? new Date(a.approvedAt).toLocaleDateString() : '—'}</td>
@@ -155,7 +156,7 @@ function AuthoritiesContent() {
               <h3 className="text-xl font-bold text-brand-navy mb-4">{profile.name}</h3>
               <p className="text-sm text-brand-slate mb-1">{profile.email}</p>
               <p className="text-sm text-brand-slate mb-4">{profile.phone}</p>
-              <p className="text-xs font-bold text-brand-slate">{profile.location?.state} • {profile.location?.district} • {profile.location?.city}</p>
+              <p className="text-xs font-bold text-brand-slate">{formatLocationName(profile.location?.state)} • {formatLocationName(profile.location?.district)} • {formatLocationName(profile.location?.city)}</p>
               <Button className="mt-6 w-full" onClick={() => setProfile(null)}>Close</Button>
             </Card>
           </div>
