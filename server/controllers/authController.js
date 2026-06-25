@@ -17,6 +17,37 @@ const generateToken = (user) => {
 
 const { normalizeLocationName } = require('../utils/locationUtils');
 
+/**
+ * Check for existing user by email or phone and return a specific error message.
+ * @returns {string|null} Error message if conflict found, null if clear.
+ */
+async function checkDuplicateUser(email, phone, role) {
+  const normalizedEmail = (email || '').toLowerCase().trim();
+
+  // Check email
+  const byEmail = await User.findOne({ email: normalizedEmail });
+  if (byEmail) {
+    // Provide role-specific message
+    if (role === 'municipality' && byEmail.role === 'municipality') {
+      return 'A municipality is already registered with this email address.';
+    }
+    if (role === 'higher_authority' && byEmail.role === 'higher_authority') {
+      return 'A higher authority is already registered with this email address.';
+    }
+    return 'An account with this email address already exists. Please log in or use a different email.';
+  }
+
+  // Check phone (only if provided)
+  if (phone && phone.trim()) {
+    const byPhone = await User.findOne({ phone: phone.trim() });
+    if (byPhone) {
+      return 'An account with this phone number already exists. Please use a different number.';
+    }
+  }
+
+  return null; // No conflict
+}
+
 // @desc    Register Citizen
 // @route   POST /api/auth/signup/citizen
 // @access  Public
@@ -24,16 +55,24 @@ exports.signupCitizen = async (req, res) => {
   const { name, email, phone, password, state, district, city } = req.body;
 
   try {
-    let user = await User.findOne({ email });
-    if (user) return res.status(400).json({ message: 'User already exists' });
+    // Input validation
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: 'Name, email, and password are required.' });
+    }
+    if (!state || !district || !city) {
+      return res.status(400).json({ message: 'Please select complete location details (state, district, city).' });
+    }
+
+    const duplicateError = await checkDuplicateUser(email, phone, 'citizen');
+    if (duplicateError) return res.status(400).json({ message: duplicateError });
 
     const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
     const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 mins
 
-    user = await User.create({
-      name,
-      email,
-      phone,
+    const user = await User.create({
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
+      phone: phone || undefined,
       password,
       location: { 
         state: normalizeLocationName(state), 
@@ -48,6 +87,18 @@ exports.signupCitizen = async (req, res) => {
     await sendOTPEmail(email, otpCode);
     res.status(201).json({ success: true, message: 'OTP sent to email' });
   } catch (err) {
+    // Handle MongoDB duplicate key errors specifically
+    if (err.code === 11000) {
+      const field = Object.keys(err.keyPattern || {})[0];
+      if (field === 'email') {
+        return res.status(400).json({ message: 'An account with this email address already exists.' });
+      }
+      if (field === 'phone') {
+        return res.status(400).json({ message: 'An account with this phone number already exists.' });
+      }
+      return res.status(400).json({ message: 'An account with these details already exists.' });
+    }
+    console.error('Citizen signup error:', err.message);
     res.status(500).json({ message: err.message });
   }
 };
@@ -56,16 +107,28 @@ exports.signupCitizen = async (req, res) => {
 // @route   POST /api/auth/signup/municipality
 // @access  Public
 exports.signupMunicipality = async (req, res) => {
-  const { organizationName, email, password, state, district, city } = req.body;
+  const { organizationName, name, email, phone, password, state, district, city } = req.body;
 
   try {
-    let user = await User.findOne({ email });
-    if (user) return res.status(400).json({ message: 'Email already exists' });
+    const orgName = (organizationName || name || '').trim();
+    if (!orgName) {
+      return res.status(400).json({ message: 'Organization name is required.' });
+    }
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Email and password are required.' });
+    }
+    if (!state || !district || !city) {
+      return res.status(400).json({ message: 'Please select complete location details (state, district, city).' });
+    }
 
-    user = await User.create({
-      name: organizationName, // Map org name to name field
-      organizationName,
-      email,
+    const duplicateError = await checkDuplicateUser(email, phone, 'municipality');
+    if (duplicateError) return res.status(400).json({ message: duplicateError });
+
+    const user = await User.create({
+      name: orgName, // Map org name to name field
+      organizationName: orgName,
+      email: email.toLowerCase().trim(),
+      phone: phone || undefined,
       password,
       location: { 
         state: normalizeLocationName(state), 
@@ -74,7 +137,7 @@ exports.signupMunicipality = async (req, res) => {
       },
       role: 'municipality',
       approvalStatus: 'pending',
-      isVerified: true // Assuming official emails don't need OTP for now, or add if needed
+      isVerified: true
     });
 
     res.status(201).json({ 
@@ -82,6 +145,17 @@ exports.signupMunicipality = async (req, res) => {
       message: 'Registration successful. Waiting for Higher Authority approval.' 
     });
   } catch (err) {
+    if (err.code === 11000) {
+      const field = Object.keys(err.keyPattern || {})[0];
+      if (field === 'email') {
+        return res.status(400).json({ message: 'A municipality is already registered with this email.' });
+      }
+      if (field === 'phone') {
+        return res.status(400).json({ message: 'An account with this phone number already exists.' });
+      }
+      return res.status(400).json({ message: 'A municipality with these details already exists.' });
+    }
+    console.error('Municipality signup error:', err.message);
     res.status(500).json({ message: err.message });
   }
 };
@@ -90,15 +164,23 @@ exports.signupMunicipality = async (req, res) => {
 // @route   POST /api/auth/signup/higher-authority
 // @access  Public
 exports.signupHigherAuthority = async (req, res) => {
-  const { name, email, password, state, district, city } = req.body;
+  const { name, email, phone, password, state, district, city } = req.body;
 
   try {
-    let user = await User.findOne({ email });
-    if (user) return res.status(400).json({ message: 'Email already exists' });
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: 'Name, email, and password are required.' });
+    }
+    if (!state || !district || !city) {
+      return res.status(400).json({ message: 'Please select complete location details (state, district, city).' });
+    }
 
-    user = await User.create({
-      name,
-      email,
+    const duplicateError = await checkDuplicateUser(email, phone, 'higher_authority');
+    if (duplicateError) return res.status(400).json({ message: duplicateError });
+
+    const user = await User.create({
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
+      phone: phone || undefined,
       password,
       location: { 
         state: normalizeLocationName(state), 
@@ -114,6 +196,17 @@ exports.signupHigherAuthority = async (req, res) => {
       message: 'Registration successful. Waiting for Admin approval.' 
     });
   } catch (err) {
+    if (err.code === 11000) {
+      const field = Object.keys(err.keyPattern || {})[0];
+      if (field === 'email') {
+        return res.status(400).json({ message: 'A higher authority is already registered with this email.' });
+      }
+      if (field === 'phone') {
+        return res.status(400).json({ message: 'An account with this phone number already exists.' });
+      }
+      return res.status(400).json({ message: 'An account with these details already exists.' });
+    }
+    console.error('Higher authority signup error:', err.message);
     res.status(500).json({ message: err.message });
   }
 };
@@ -125,8 +218,8 @@ exports.verifyOTP = async (req, res) => {
   const { email, code } = req.body;
 
   try {
-    const user = await User.findOne({ email });
-    if (!user || user.otp.code !== code || user.otp.expiresAt < Date.now()) {
+    const user = await User.findOne({ email: (email || '').toLowerCase().trim() });
+    if (!user || !user.otp || user.otp.code !== code || user.otp.expiresAt < Date.now()) {
       return res.status(400).json({ message: 'Invalid or expired OTP' });
     }
 
@@ -157,9 +250,16 @@ exports.login = async (req, res) => {
   const { email, phone, password } = req.body;
 
   try {
+    // Normalize email for lookup
+    const normalizedEmail = (email || '').toLowerCase().trim();
+    const normalizedPhone = (phone || '').trim();
+
     // Check for email or phone
     const user = await User.findOne({ 
-      $or: [{ email: email || '' }, { phone: phone || '' }] 
+      $or: [
+        ...(normalizedEmail ? [{ email: normalizedEmail }] : []),
+        ...(normalizedPhone ? [{ phone: normalizedPhone }] : []),
+      ]
     }).select('+password');
 
     if (!user || !(await user.matchPassword(password))) {

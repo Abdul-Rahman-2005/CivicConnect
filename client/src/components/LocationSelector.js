@@ -25,7 +25,8 @@ export default function LocationSelector({
     setFetchError('');
     apiFetch('/api/regions/states')
       .then(r => {
-        setStates(r.data.map(s => s.name));
+        const data = r && Array.isArray(r.data) ? r.data : [];
+        setStates(data.map(s => (s && typeof s === 'object' ? s.name : String(s))).filter(Boolean));
       })
       .catch(err => {
         console.error(err);
@@ -42,7 +43,8 @@ export default function LocationSelector({
       setFetchError('');
       apiFetch(`/api/regions/districts/${stateValue}`)
         .then(r => {
-          setDistricts(r.data.map(d => d.name));
+          const data = r && Array.isArray(r.data) ? r.data : [];
+          setDistricts(data.map(d => (d && typeof d === 'object' ? d.name : String(d))).filter(Boolean));
         })
         .catch(err => {
           console.error(err);
@@ -63,7 +65,8 @@ export default function LocationSelector({
       setFetchError('');
       apiFetch(`/api/regions/cities/${districtValue}`)
         .then(r => {
-          setCities(r.data.map(c => typeof c === 'string' ? c : c.name));
+          const data = r && Array.isArray(r.data) ? r.data : [];
+          setCities(data.map(c => (c && typeof c === 'object' ? c.name : String(c))).filter(Boolean));
         })
         .catch(err => {
           console.error(err);

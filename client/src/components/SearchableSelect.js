@@ -25,11 +25,24 @@ export default function SearchableSelect({
   const [query, setQuery] = useState('');
   const rootRef = useRef(null);
 
+  const safeOptions = useMemo(() => {
+    if (!options || !Array.isArray(options)) return [];
+    return options
+      .map((opt) => {
+        if (opt === null || opt === undefined) return '';
+        if (typeof opt === 'object') {
+          return opt.name || opt.label || JSON.stringify(opt);
+        }
+        return String(opt);
+      })
+      .filter((opt) => opt.trim() !== '');
+  }, [options]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return options;
-    return options.filter((o) => o.toLowerCase().includes(q));
-  }, [options, query]);
+    if (!q) return safeOptions;
+    return safeOptions.filter((o) => o.toLowerCase().includes(q));
+  }, [safeOptions, query]);
 
   useEffect(() => {
     if (!open) return;

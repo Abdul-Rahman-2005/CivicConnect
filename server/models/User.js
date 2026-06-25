@@ -11,6 +11,8 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Please add an email'],
       unique: true,
+      lowercase: true, // Normalize to lowercase on save
+      trim: true,
       match: [
         /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/,
         'Please add a valid email',
@@ -20,6 +22,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       unique: true,
       sparse: true, // Allow multiple nulls if not provided
+      set: (v) => (!v || v.trim() === '' ? undefined : v.trim()), // Prevent empty string from violating unique
     },
     password: {
       type: String,

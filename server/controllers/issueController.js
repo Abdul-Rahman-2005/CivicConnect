@@ -68,19 +68,16 @@ exports.reportIssue = async (req, res) => {
       // Fallback — try state+district+city match
       if (!municipality && geocoded.state && geocoded.district && geocoded.city) {
         municipality = await Municipality.findOne({
-          state: geocoded.state,
-          district: geocoded.district,
-          city: geocoded.city,
+          state: { $regex: new RegExp('^' + escapeRegExp(geocoded.state) + '$', 'i') },
+          district: { $regex: new RegExp('^' + escapeRegExp(geocoded.district) + '$', 'i') },
+          city: { $regex: new RegExp('^' + escapeRegExp(geocoded.city) + '$', 'i') },
         });
       }
 
-      // Fallback — try state+district match
-      if (!municipality && geocoded.state && geocoded.district) {
-        municipality = await Municipality.findOne({
-          state: geocoded.state,
-          district: geocoded.district,
-        });
-      }
+      // NOTE: District-only Municipality fallback intentionally removed.
+      // Matching by district alone causes cross-city mis-assignment
+      // (e.g. Gudlavalleru issues being routed to Pamarru municipality).
+      // Only exact city-level or pincode-level or polygon matches are valid.
 
       // Fallback — polygon $geoIntersects lookup
       if (!municipality) {
@@ -126,27 +123,11 @@ exports.reportIssue = async (req, res) => {
         }
       }
 
-      // Fallback 2: district level municipality user
-      if (!muniUser && geocoded.state && geocoded.district) {
-        muniUser = await User.findOne({
-          role: 'municipality',
-          'location.state': geocoded.state,
-          'location.district': geocoded.district,
-        });
-        if (muniUser) {
-          municipality = await Municipality.findOne({ adminUser: muniUser._id });
-          if (!municipality) {
-            municipality = await Municipality.create({
-              name: muniUser.organizationName || muniUser.name,
-              state: muniUser.location.state,
-              district: muniUser.location.district,
-              city: muniUser.location.city,
-              adminUser: muniUser._id,
-              pincodes: geocoded.pincode ? [geocoded.pincode] : [],
-            });
-          }
-        }
-      }
+      // NOTE: District-level fallback intentionally removed.
+      // Assigning issues from one city (e.g. Gudlavalleru) to a municipality
+      // registered in another city of the same district (e.g. Pamarru) is incorrect.
+      // If no city-level match is found, the issue will be marked Unassigned
+      // and admins/higher authorities will be notified to handle it.
 
       // Step 4: Verify Municipality Approval Status
       if (!municipality) {

@@ -10,7 +10,6 @@ import Input from '@/components/ui/Input';
 import Card from '@/components/ui/Card';
 import LocationSelector from '@/components/LocationSelector';
 import { apiFetch } from '@/utils/api';
-import { validateLocation } from '@/data/locationHierarchy';
 
 export default function SignupPage() {
   const [formData, setFormData] = useState({
