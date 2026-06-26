@@ -106,7 +106,7 @@ export default function Home() {
       </section>
 
       <footer className="py-12 border-t border-slate-100 text-center text-brand-slate text-sm font-medium">
-        <p>&copy; 2026 CivicConnect. A Government Technology Initiative.</p>
+        <p>&copy; 2026 CivicConnect. A Government Technology Initiative. Build By SHAIK ABDUL RAHMAN</p>
       </footer>
     </main>
   );
