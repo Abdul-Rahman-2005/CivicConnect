@@ -88,13 +88,21 @@ function EscalatedContent() {
       if (dateFrom) params.append('dateFrom', dateFrom);
       if (dateTo) params.append('dateTo', dateTo);
       const res = await apiFetch(`/api/higher-authority/escalated-issues?${params}`);
-      setResults(res.data || []);
+      const issues = res.data || [];
+      const now = Date.now();
+      issues.forEach(issue => {
+        const diff = now - new Date(issue.createdAt).getTime();
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        issue._delayStr = days === 0 ? 'Today' : days === 1 ? '1 day' : `${days} days`;
+        issue._delayNum = days;
+      });
+      setResults(issues);
       setPagination(res.pagination || { page: 1, pages: 1, total: 0 });
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
   }, [q, category, status, priority, dateFrom, dateTo]);
 
-  useEffect(() => { fetchData(1); }, []);
+  useEffect(() => { fetchData(1); }, [fetchData]);
 
   useRealtimeSync(() => fetchData(pagination.page), ['issue:escalated', 'issue:update']);
 
@@ -299,8 +307,8 @@ function EscalatedContent() {
                     </div>
                   </td></tr>
                 ) : results.map(issue => {
-                  const delay = daysAgo(issue.createdAt);
-                  const delayNum = Math.floor((Date.now() - new Date(issue.createdAt).getTime()) / (1000 * 60 * 60 * 24));
+                  const delay = issue._delayStr || '—';
+                  const delayNum = issue._delayNum || 0;
                   const isUrgent = delayNum >= 7;
                   return (
                     <tr key={issue._id} className="hover:bg-slate-50/30 transition-colors group">

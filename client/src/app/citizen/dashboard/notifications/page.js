@@ -117,7 +117,7 @@ function NotificationsContent() {
           <Card hover={false} className="py-20 text-center border-slate-100">
             <Bell className="w-12 h-12 text-slate-200 mx-auto mb-4" />
             <p className="font-bold text-brand-navy">No notifications</p>
-            <p className="text-xs text-brand-slate mt-1">You're all caught up!</p>
+            <p className="text-xs text-brand-slate mt-1">You&apos;re all caught up!</p>
           </Card>
         ) : (
           Object.entries(grouped).map(([day, items]) => (

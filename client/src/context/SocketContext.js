@@ -30,6 +30,7 @@ export function SocketProvider({ children }) {
   const { user, loading, sessionVerified } = useAuth();
   const pathname = usePathname();
   const [connected, setConnected] = useState(false);
+  const [socket, setSocket] = useState(null);
   const socketRef = useRef(null);
 
   useEffect(() => {
@@ -45,6 +46,7 @@ export function SocketProvider({ children }) {
         socketRef.current.disconnect();
         socketRef.current = null;
       }
+      setSocket(null);
       setConnected(false);
       return;
     }
@@ -61,6 +63,7 @@ export function SocketProvider({ children }) {
     });
 
     socketRef.current = socket;
+    setSocket(socket);
 
     const onConnect = () => setConnected(true);
     const onDisconnect = () => setConnected(false);
@@ -100,10 +103,13 @@ export function SocketProvider({ children }) {
       socket.off('disconnect', onDisconnect);
       socket.off('connect_error', onConnectError);
       socket.disconnect();
-      if (socketRef.current === socket) socketRef.current = null;
+      if (socketRef.current === socket) {
+        socketRef.current = null;
+        setSocket(null);
+      }
       setConnected(false);
     };
-  }, [user?.id, loading, sessionVerified, pathname]);
+  }, [user, loading, sessionVerified, pathname]);
 
   const on = useCallback((event, handler) => {
     socketRef.current?.on(event, handler);
@@ -116,7 +122,7 @@ export function SocketProvider({ children }) {
   return (
     <SocketContext.Provider
       value={{
-        socket: socketRef.current,
+        socket,
         connected,
         on,
         off,

@@ -47,5 +47,6 @@ function rateLimiter({ windowMs = 60000, max = 100, message = 'Too many requests
 const apiLimiter = rateLimiter({ windowMs: 60000, max: 100 });
 const authLimiter = rateLimiter({ windowMs: 900000, max: 15, message: 'Too many login attempts. Try again in 15 minutes.' });
 const uploadLimiter = rateLimiter({ windowMs: 60000, max: 10, message: 'Upload limit reached. Try again in a minute.' });
+const resendOtpLimiter = rateLimiter({ windowMs: 900000, max: 3, message: 'Too many OTP requests. Try again in 15 minutes.' });
 
-module.exports = { rateLimiter, apiLimiter, authLimiter, uploadLimiter };
+module.exports = { rateLimiter, apiLimiter, authLimiter, uploadLimiter, resendOtpLimiter };

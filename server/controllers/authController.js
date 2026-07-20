@@ -5,12 +5,12 @@ const nodemailer = require('nodemailer');
 // Generate JWT
 const generateToken = (user) => {
   return jwt.sign(
-    { 
-      id: user._id, 
-      role: user.role, 
-      approvalStatus: user.approvalStatus 
-    }, 
-    process.env.JWT_SECRET, 
+    {
+      id: user._id,
+      role: user.role,
+      approvalStatus: user.approvalStatus
+    },
+    process.env.JWT_SECRET,
     { expiresIn: '30d' }
   );
 };
@@ -74,10 +74,10 @@ exports.signupCitizen = async (req, res) => {
       email: email.toLowerCase().trim(),
       phone: phone || undefined,
       password,
-      location: { 
-        state: normalizeLocationName(state), 
-        district: normalizeLocationName(district), 
-        city: normalizeLocationName(city) 
+      location: {
+        state: normalizeLocationName(state),
+        district: normalizeLocationName(district),
+        city: normalizeLocationName(city)
       },
       role: 'citizen',
       approvalStatus: 'approved', // Auto approved after OTP
@@ -130,19 +130,19 @@ exports.signupMunicipality = async (req, res) => {
       email: email.toLowerCase().trim(),
       phone: phone || undefined,
       password,
-      location: { 
-        state: normalizeLocationName(state), 
-        district: normalizeLocationName(district), 
-        city: normalizeLocationName(city) 
+      location: {
+        state: normalizeLocationName(state),
+        district: normalizeLocationName(district),
+        city: normalizeLocationName(city)
       },
       role: 'municipality',
       approvalStatus: 'pending',
       isVerified: true
     });
 
-    res.status(201).json({ 
-      success: true, 
-      message: 'Registration successful. Waiting for Higher Authority approval.' 
+    res.status(201).json({
+      success: true,
+      message: 'Registration successful. Waiting for Higher Authority approval.'
     });
   } catch (err) {
     if (err.code === 11000) {
@@ -182,18 +182,18 @@ exports.signupHigherAuthority = async (req, res) => {
       email: email.toLowerCase().trim(),
       phone: phone || undefined,
       password,
-      location: { 
-        state: normalizeLocationName(state), 
-        district: normalizeLocationName(district), 
-        city: normalizeLocationName(city) 
+      location: {
+        state: normalizeLocationName(state),
+        district: normalizeLocationName(district),
+        city: normalizeLocationName(city)
       },
       role: 'higher_authority',
       approvalStatus: 'pending'
     });
 
-    res.status(201).json({ 
-      success: true, 
-      message: 'Registration successful. Waiting for Admin approval.' 
+    res.status(201).json({
+      success: true,
+      message: 'Registration successful. Waiting for Admin approval.'
     });
   } catch (err) {
     if (err.code === 11000) {
@@ -255,7 +255,7 @@ exports.login = async (req, res) => {
     const normalizedPhone = (phone || '').trim();
 
     // Check for email or phone
-    const user = await User.findOne({ 
+    const user = await User.findOne({
       $or: [
         ...(normalizedEmail ? [{ email: normalizedEmail }] : []),
         ...(normalizedPhone ? [{ phone: normalizedPhone }] : []),
@@ -268,8 +268,8 @@ exports.login = async (req, res) => {
 
     // Check approval status for non-citizens
     if (user.role !== 'admin' && user.approvalStatus !== 'approved') {
-      return res.status(403).json({ 
-        message: `Your account is ${user.approvalStatus}. Please contact support.` 
+      return res.status(403).json({
+        message: `Your account is ${user.approvalStatus}. Please contact support.`
       });
     }
 

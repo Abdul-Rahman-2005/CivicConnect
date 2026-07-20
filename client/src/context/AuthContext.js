@@ -12,14 +12,14 @@ export const AuthProvider = ({ children }) => {
   const [sessionVerified, setSessionVerified] = useState(false);
   const router = useRouter();
 
-  function logout() {
+  const logout = React.useCallback(() => {
     setUser(null);
     setSessionVerified(false);
     localStorage.removeItem('user');
     localStorage.removeItem('token');
     clearAuthCookie();
     router.push('/login');
-  }
+  }, [router]);
 
   const API_BASE = getApiBaseUrl();
 
@@ -80,7 +80,6 @@ export const AuthProvider = ({ children }) => {
   }
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     verifySession();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -95,7 +94,6 @@ export const AuthProvider = ({ children }) => {
 
     const delay = expMs - Date.now();
     if (delay <= 0) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       logout();
       return;
     }
@@ -112,7 +110,7 @@ export const AuthProvider = ({ children }) => {
       }
     }, timeoutMs);
     return () => clearTimeout(id);
-  }, [user?.id]);
+  }, [user?.id, logout]);
 
   const login = async (userData, redirectPath) => {
     setUser(userData.user);

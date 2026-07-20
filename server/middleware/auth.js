@@ -15,7 +15,7 @@ exports.protect = async (req, res, next) => {
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.user = await User.findById(decoded.id);
-    
+
     if (!req.user) {
       return res.status(404).json({ message: 'User not found' });
     }
@@ -26,8 +26,8 @@ exports.protect = async (req, res, next) => {
 
     // Block pending/rejected users from protected actions (except for status checks if needed)
     if (req.user.role !== 'admin' && req.user.approvalStatus !== 'approved') {
-      return res.status(403).json({ 
-        message: `Account ${req.user.approvalStatus}. Access denied.` 
+      return res.status(403).json({
+        message: `Account ${req.user.approvalStatus}. Access denied.`
       });
     }
 
@@ -40,8 +40,8 @@ exports.protect = async (req, res, next) => {
 exports.authorize = (...roles) => {
   return (req, res, next) => {
     if (!roles.includes(req.user.role)) {
-      return res.status(403).json({ 
-        message: `User role ${req.user.role} is not authorized to access this route` 
+      return res.status(403).json({
+        message: `User role ${req.user.role} is not authorized to access this route`
       });
     }
     next();

@@ -33,7 +33,12 @@ function RegionalMapContent() {
       }
       try {
         const esc = await apiFetch('/api/higher-authority/escalations');
-        setEscalated(esc.data || []);
+        const now = Date.now();
+        const enriched = (esc.data || []).map(issue => ({
+          ...issue,
+          _delayDays: Math.floor((now - new Date(issue.createdAt).getTime()) / 86400000),
+        }));
+        setEscalated(enriched);
       } catch (err) {
         console.error('Failed to load escalations:', err.message);
       } finally {
@@ -62,7 +67,7 @@ function RegionalMapContent() {
               <h2 className="text-xl font-bold text-brand-navy mb-4">Escalated Issues ({escalated.length})</h2>
               <div className="space-y-4">
                 {escalated.map((issue) => {
-                  const days = Math.floor((Date.now() - new Date(issue.createdAt)) / 86400000);
+                  const days = issue._delayDays;
                   return (
                     <Card key={issue._id} className="p-5 border-slate-100">
                       <div className="flex flex-wrap items-center gap-2 mb-2">

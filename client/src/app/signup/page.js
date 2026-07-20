@@ -100,14 +100,14 @@ export default function SignupPage() {
 
                 <Card hover={false} className="border-slate-200">
                   {error && <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-xl text-brand-red text-sm font-bold">{error}</div>}
-                  
+
                   <form onSubmit={handleSignup} className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
                       {['citizen', 'municipality', 'higher_authority'].map((r) => (
                         <button
                           key={r}
                           type="button"
-                          onClick={() => setFormData({...formData, role: r})}
+                          onClick={() => setFormData({ ...formData, role: r })}
                           className={cn(
                             "px-3 py-3 rounded-xl border-2 font-bold text-[10px] uppercase tracking-widest transition-all",
                             formData.role === r ? "border-brand-navy bg-brand-navy text-white" : "border-slate-100 text-brand-slate hover:border-slate-200"
@@ -120,13 +120,13 @@ export default function SignupPage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {formData.role === 'municipality' ? (
-                        <Input label="Organization Name" required value={formData.organizationName} onChange={e => setFormData({...formData, organizationName: e.target.value})} />
+                        <Input label="Organization Name" required value={formData.organizationName} onChange={e => setFormData({ ...formData, organizationName: e.target.value })} />
                       ) : (
-                        <Input label="Full Name" required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
+                        <Input label="Full Name" required value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} />
                       )}
-                      <Input label="Official Email" type="email" required value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} />
-                      <Input label="Phone Number" required value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} />
-                      <Input label="Password" type="password" required value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} />
+                      <Input label="Official Email" type="email" required value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} />
+                      <Input label="Phone Number" required value={formData.phone} onChange={e => setFormData({ ...formData, phone: e.target.value })} />
+                      <Input label="Password" type="password" required value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} />
                     </div>
 
                     <div className="p-4 bg-slate-50 rounded-xl space-y-4">

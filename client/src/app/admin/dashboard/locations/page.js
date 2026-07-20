@@ -383,7 +383,7 @@ function LocationsContent() {
           <section className="space-y-6 animate-in">
             <div className="flex justify-between items-center">
               <h2 className="text-lg font-extrabold text-brand-navy flex items-center gap-2">
-                <ShieldCheck className="text-brand-gold w-5 h-5" /> Search Results for "{searchQuery}"
+                <ShieldCheck className="text-brand-gold w-5 h-5" /> Search Results for &quot;{searchQuery}&quot;
               </h2>
               <Button variant="outline" size="sm" onClick={handleClearSearch}>
                 Back to Explorer
