@@ -7,7 +7,7 @@ const { normalizeLocationName } = require('./locationUtils');
 
 async function runMigration() {
   try {
-    const mongoUri = process.env.MONGO_URI || 'mongodb+srv://CivicConnect:Rahman%402005@civicconnect.lafdaac.mongodb.net/?appName=CivicConnect';
+    const mongoUri = process.env.MONGO_URI ;
     console.log('Connecting to MongoDB for migration...');
     await mongoose.connect(mongoUri);
     console.log('Connected!');
