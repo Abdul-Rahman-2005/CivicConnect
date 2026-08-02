@@ -84,6 +84,13 @@ function calculatePriority(issue, context = {}) {
     }
   }
 
+  // 8. Community support pressure (0-15)
+  const supportCount = issue.supportCount || 0;
+  if (supportCount >= 50) { score += 15; reasons.push(`Massive community support: ${supportCount} citizens`); }
+  else if (supportCount >= 25) { score += 10; reasons.push(`Strong community support: ${supportCount} citizens`); }
+  else if (supportCount >= 10) { score += 5; reasons.push(`${supportCount} citizens supporting`); }
+  else if (supportCount >= 5) { score += 3; }
+
   // Normalize score to 0-100
   score = Math.min(100, score);
 

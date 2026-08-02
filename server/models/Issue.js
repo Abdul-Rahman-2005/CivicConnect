@@ -104,6 +104,35 @@ const issueSchema = new mongoose.Schema(
       default: false,
       index: true,
     },
+    duplicateStatus: {
+      type: String,
+      enum: ['Duplicate', 'Possible Duplicate', 'New Issue', 'Unprocessed'],
+      default: 'New Issue',
+    },
+    duplicateConfidence: {
+      type: Number,
+    },
+    matchedIssueId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Issue',
+    },
+    mlProcessed: {
+      type: Boolean,
+      default: false,
+    },
+    mlProcessedAt: {
+      type: Date,
+    },
+    supporters: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+    ],
+    supportCount: {
+      type: Number,
+      default: 0,
+    },
     history: [
       {
         status: String,
@@ -126,6 +155,15 @@ const issueSchema = new mongoose.Schema(
 
 // GeoSpatial Index
 issueSchema.index({ location: '2dsphere' });
+
+// Support count index for efficient sorting by community support
+issueSchema.index({ supportCount: -1 });
+
+// Locality compound indexes for efficient queries, sorting, and filtering
+issueSchema.index({ 'geocodedAddress.city': 1, isDeleted: 1, createdAt: -1 });
+issueSchema.index({ 'geocodedAddress.city': 1, isDeleted: 1, status: 1 });
+issueSchema.index({ 'geocodedAddress.city': 1, isDeleted: 1, category: 1 });
+issueSchema.index({ 'geocodedAddress.city': 1, isDeleted: 1, supportCount: -1 });
 
 const { normalizeLocationName } = require('../utils/locationUtils');
 

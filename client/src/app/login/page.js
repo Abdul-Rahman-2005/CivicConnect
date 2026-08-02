@@ -41,13 +41,13 @@ function LoginForm() {
     e.preventDefault();
     setError('');
     setLoading(true);
-    
+
     try {
       const data = await apiFetch('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       });
-      
+
       const redirect = searchParams.get('redirect');
       await login(data, redirect);
     } catch (err) {
@@ -64,7 +64,7 @@ function LoginForm() {
         <div className="absolute top-0 left-0 w-full h-full -z-0 opacity-20">
           <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-brand-gold blur-[150px] rounded-full" />
         </div>
-        
+
         <Link href="/" className="flex items-center gap-2 z-10">
           <Shield className="text-brand-gold w-8 h-8" />
           <span className="text-2xl font-black text-white tracking-tighter">CivicConnect</span>
@@ -87,7 +87,7 @@ function LoginForm() {
 
       {/* Right Side - Form */}
       <div className="flex-1 flex items-center justify-center p-6">
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
           className="w-full max-w-md"
@@ -101,7 +101,7 @@ function LoginForm() {
                 {isAdminMode ? 'Authorized administrative access only.' : 'Please enter your details to sign in.'}
               </p>
             </div>
-            <button 
+            <button
               onClick={() => setIsAdminMode(!isAdminMode)}
               className={cn(
                 "p-3 rounded-xl border transition-all duration-300",
@@ -116,7 +116,7 @@ function LoginForm() {
           <Card hover={false} className={cn("transition-all duration-500", isAdminMode ? "border-brand-gold/30 shadow-xl shadow-brand-gold/5" : "border-slate-200")}>
             <AnimatePresence mode="wait">
               {error && (
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
@@ -129,9 +129,9 @@ function LoginForm() {
             </AnimatePresence>
 
             <form onSubmit={handleSubmit} className="space-y-6">
-              <Input 
+              <Input
                 label={isAdminMode ? "Admin Email" : "Email Address"}
-                type="email" 
+                type="email"
                 placeholder={isAdminMode ? "admin@civicconnect.gov" : "name@example.com"}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -148,8 +148,8 @@ function LoginForm() {
                     </Link>
                   )}
                 </div>
-                <Input 
-                  type="password" 
+                <Input
+                  type="password"
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -158,10 +158,10 @@ function LoginForm() {
                 />
               </div>
 
-              <Button 
-                type="submit" 
+              <Button
+                type="submit"
                 variant={isAdminMode ? "gold" : "primary"}
-                className="w-full" 
+                className="w-full"
                 disabled={loading}
               >
                 {loading ? (

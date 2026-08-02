@@ -7,6 +7,7 @@ const { cache } = require('../services/cacheStore');
 const { reverseGeocode } = require('../services/geocodeService');
 const { manualLog } = require('../middleware/logger');
 const { normalizeLocationName } = require('../utils/locationUtils');
+const { detectDuplicate } = require('../services/mlService');
 
 // @desc    Report a new issue
 // @route   POST /api/issues
@@ -261,6 +262,31 @@ exports.reportIssue = async (req, res) => {
     // Calculate AI priority
     const aiPriority = await calculatePriorityWithContext(issue).catch(() => null);
 
+    // Run ML Duplicate Detection (non-blocking failure)
+    let duplicateInfo = null;
+    try {
+      duplicateInfo = await detectDuplicate({
+        id: issue._id,
+        title: issue.category,
+        description: issue.description,
+        category: issue.category,
+        latitude: parsedLat,
+        longitude: parsedLng,
+        imageUrl: mediaUrl,
+      });
+
+      if (duplicateInfo && duplicateInfo.mlProcessed) {
+        issue.duplicateStatus = duplicateInfo.duplicateStatus || 'New Issue';
+        issue.duplicateConfidence = duplicateInfo.duplicateConfidence || 0;
+        issue.matchedIssueId = duplicateInfo.matchedIssueId || null;
+        issue.mlProcessed = true;
+        issue.mlProcessedAt = duplicateInfo.mlProcessedAt || new Date();
+        await issue.save();
+      }
+    } catch (mlErr) {
+      console.error('[ML Duplicate Check Failed]:', mlErr.message);
+    }
+
     // Invalidate intelligence caches
     await cache.invalidate('intel:');
 
@@ -270,11 +296,14 @@ exports.reportIssue = async (req, res) => {
       address: issue.address, location: issue.location,
       assignmentStatus: issue.assignmentStatus,
       aiPriority: aiPriority ? aiPriority.priority : null,
+      duplicateStatus: issue.duplicateStatus,
+      duplicateConfidence: issue.duplicateConfidence,
     }, ['admin_global', 'platform_global']);
 
     res.status(201).json({
       success: true,
       data: issue,
+      duplicateInfo,
       assignedToMunicipality: isAssigned ? municipality.name : 'Unassigned',
       assignmentStatus: issue.assignmentStatus,
     });
@@ -487,13 +516,15 @@ exports.getImpactAnalytics = async (req, res) => {
       const total = await Issue.countDocuments({ reportedBy: userId, isDeleted: false });
       const resolved = await Issue.countDocuments({ reportedBy: userId, status: 'Resolved', isDeleted: false });
       const pending = await Issue.countDocuments({ reportedBy: userId, status: 'Pending', isDeleted: false });
+      const supportedIssues = await Issue.countDocuments({ supporters: userId, isDeleted: false });
       
       stats = {
         totalReports: total,
         resolvedReports: resolved,
         pendingReports: pending,
+        supportedIssues,
         resolutionRate: total > 0 ? ((resolved / total) * 100).toFixed(1) : 0,
-        contributionScore: total * 10 + resolved * 20
+        contributionScore: total * 10 + resolved * 20 + supportedIssues * 5
       };
     } else if (role === 'municipality') {
       const base = { assignedTo: userId, isDeleted: false };
@@ -503,6 +534,13 @@ exports.getImpactAnalytics = async (req, res) => {
       const inProgress = await Issue.countDocuments({ ...base, status: 'In Progress' });
       const escalated = await Issue.countDocuments({ ...base, isEscalated: true });
       
+      // Sum total supporters across all assigned issues
+      const supportAgg = await Issue.aggregate([
+        { $match: { assignedTo: userId, isDeleted: false } },
+        { $group: { _id: null, totalSupporters: { $sum: '$supportCount' } } },
+      ]);
+      const totalSupporters = supportAgg.length > 0 ? supportAgg[0].totalSupporters : 0;
+
       stats = {
         activeIssues: pending + inProgress,
         completedIssues: resolved,
@@ -511,6 +549,7 @@ exports.getImpactAnalytics = async (req, res) => {
         pending,
         inProgress,
         total: assigned,
+        totalSupporters,
       };
     } else if (role === 'higher_authority' || role === 'admin') {
       const total = await Issue.countDocuments({ isDeleted: false });
@@ -636,5 +675,346 @@ exports.searchIssues = async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ message: err.message });
+  }
+};
+
+// @desc    Pre-check potential duplicate issues before submission
+// @route   POST /api/issues/check-duplicate
+// @access  Private (Citizen)
+exports.checkDuplicateIssue = async (req, res) => {
+  try {
+    const { category, description, lat, lng } = req.body;
+    const imageUrl = req.file ? req.file.path : req.body.imageUrl;
+    const result = await detectDuplicate({
+      description,
+      category,
+      latitude: parseFloat(lat),
+      longitude: parseFloat(lng),
+      imageUrl,
+    });
+
+    let matchedIssue = null;
+    if (result && result.matchedIssueId) {
+      matchedIssue = await Issue.findById(result.matchedIssueId)
+        .populate('reportedBy', 'name email');
+    }
+
+    res.status(200).json({
+      success: true,
+      data: result,
+      matchedIssue,
+    });
+  } catch (err) {
+    console.error('Check Duplicate Error:', err);
+    res.status(500).json({ message: err.message || 'Duplicate check failed' });
+  }
+};
+
+// Support milestone thresholds
+const SUPPORT_MILESTONES = [10, 25, 50, 100];
+
+/**
+ * Check if an issue has hit a support milestone and notify the assigned municipality.
+ */
+async function checkSupportMilestone(issue) {
+  try {
+    if (!issue || !issue.assignedTo) return;
+    const count = issue.supportCount || 0;
+    if (!SUPPORT_MILESTONES.includes(count)) return;
+
+    await createNotification({
+      recipient: issue.assignedTo,
+      sender: null,
+      role: 'municipality',
+      title: `🔥 Issue reached ${count} supporters!`,
+      message: `The ${issue.category} issue at "${issue.address}" has received significant public support (${count} citizens). Please prioritize accordingly.`,
+      type: 'support_milestone',
+      priority: count >= 50 ? 'high' : 'medium',
+      relatedIssue: issue._id,
+    });
+
+    emitRealtimeEvent('issue:support_milestone', {
+      _id: issue._id, supportCount: count, category: issue.category,
+    }, ['admin_global', 'platform_global', `user_${issue.assignedTo}`]);
+  } catch (err) {
+    console.error('Support Milestone Notification Error:', err);
+  }
+}
+
+// @desc    Support / Upvote an existing issue
+// @route   POST /api/issues/:id/support
+// @access  Private (Citizen)
+exports.supportIssue = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const issue = await Issue.findById(req.params.id);
+    if (!issue) {
+      return res.status(404).json({ message: 'Issue not found' });
+    }
+
+    // Prevent self-support
+    if (issue.reportedBy.toString() === userId.toString()) {
+      return res.status(400).json({ message: 'You cannot support your own issue.' });
+    }
+
+    // Prevent duplicate support
+    if (issue.supporters?.some(id => id.toString() === userId.toString())) {
+      return res.status(200).json({
+        success: true,
+        supportCount: issue.supportCount || 0,
+        supported: true,
+        message: 'You already support this issue.',
+      });
+    }
+
+    // Atomic update — safe for concurrent requests
+    const updated = await Issue.findByIdAndUpdate(
+      req.params.id,
+      { $addToSet: { supporters: userId }, $inc: { supportCount: 1 } },
+      { new: true }
+    );
+
+    // Check for milestone notifications
+    await checkSupportMilestone(updated);
+
+    // Realtime broadcast
+    emitRealtimeEvent('issue:supported', {
+      _id: updated._id, supportCount: updated.supportCount,
+    }, ['admin_global', 'platform_global']);
+
+    res.status(200).json({
+      success: true,
+      supportCount: updated.supportCount,
+      supported: true,
+      message: 'Successfully supported this issue!',
+    });
+  } catch (err) {
+    console.error('Support Issue Error:', err);
+    res.status(500).json({ message: err.message || 'Failed to support issue' });
+  }
+};
+
+// @desc    Remove support from an issue
+// @route   DELETE /api/issues/:id/support
+// @access  Private (Citizen)
+exports.unsupportIssue = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const issue = await Issue.findById(req.params.id);
+    if (!issue) {
+      return res.status(404).json({ message: 'Issue not found' });
+    }
+
+    if (!issue.supporters?.some(id => id.toString() === userId.toString())) {
+      return res.status(200).json({
+        success: true,
+        supportCount: issue.supportCount || 0,
+        supported: false,
+        message: 'You are not supporting this issue.',
+      });
+    }
+
+    const updated = await Issue.findByIdAndUpdate(
+      req.params.id,
+      { $pull: { supporters: userId }, $inc: { supportCount: -1 } },
+      { new: true }
+    );
+
+    res.status(200).json({
+      success: true,
+      supportCount: Math.max(0, updated.supportCount || 0),
+      supported: false,
+      message: 'Support removed.',
+    });
+  } catch (err) {
+    console.error('Unsupport Issue Error:', err);
+    res.status(500).json({ message: err.message || 'Failed to remove support' });
+  }
+};
+
+// @desc    Get single issue by ID
+// @route   GET /api/issues/:id
+// @access  Private
+exports.getIssueById = async (req, res) => {
+  try {
+    const issue = await Issue.findById(req.params.id)
+      .populate('reportedBy', 'name email')
+      .populate('assignedTo', 'name organizationName');
+    if (!issue) {
+      return res.status(404).json({ message: 'Issue not found' });
+    }
+    res.status(200).json({ success: true, data: issue });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// @desc    Get issues in citizen's registered locality
+// @route   GET /api/issues/locality
+// @access  Private (Citizen)
+exports.getLocalityIssues = async (req, res) => {
+  try {
+    const user = req.user;
+    if (!user || user.role !== 'citizen') {
+      return res.status(403).json({ message: 'Only citizens can access locality issues.' });
+    }
+
+    const city = user.location && user.location.city;
+    if (!city) {
+      return res.status(400).json({ message: 'Locality not registered in user profile. Please update location details.' });
+    }
+
+    const normalizedCity = normalizeLocationName(city);
+
+    const { q, category, status, sort = 'newest', page = 1, limit = 10 } = req.query;
+    const query = {
+      'geocodedAddress.city': normalizedCity,
+      isDeleted: false
+    };
+
+    // Apply Search
+    if (q) {
+      query.$or = [
+        { address: { $regex: q, $options: 'i' } },
+        { description: { $regex: q, $options: 'i' } },
+        { category: { $regex: q, $options: 'i' } }
+      ];
+    }
+
+    // Apply Status filter (supports Pending, In Progress, Resolved, Escalated)
+    if (status) {
+      if (status.toLowerCase() === 'escalated') {
+        query.isEscalated = true;
+      } else {
+        const formattedStatus = status.split(' ')
+          .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+          .join(' ');
+        query.status = formattedStatus;
+      }
+    }
+
+    // Apply Category filter
+    if (category) {
+      const categoryMap = {
+        roads: 'roads',
+        'road damage': 'roads',
+        garbage: 'garbage',
+        drainage: 'drainage',
+        water: 'water',
+        'water leakage': 'water',
+        streetlights: 'streetlights',
+        'street lights': 'streetlights',
+        other: 'other',
+        others: 'other',
+      };
+      const mapped = categoryMap[category.toLowerCase()];
+      if (mapped) {
+        query.category = mapped;
+      } else {
+        query.category = category.toLowerCase();
+      }
+    }
+
+    // Pagination setup
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+
+    // Dynamic sorting & aggregation definition
+    let sortObj = { createdAt: -1 };
+    if (sort === 'oldest') {
+      sortObj = { createdAt: 1 };
+    } else if (sort === 'most-supported') {
+      sortObj = { supportCount: -1, createdAt: -1 };
+    }
+
+    let issues;
+    let total;
+
+    if (sort === 'highest-priority') {
+      // Use aggregate to map string priorities to numbers for correct sorting order
+      const aggregatePipeline = [
+        { $match: query },
+        {
+          $addFields: {
+            priorityWeight: {
+              $switch: {
+                branches: [
+                  { case: { $in: [{ $toLower: '$priority' }, ['critical', 'urgent']] }, then: 4 },
+                  { case: { $eq: [{ $toLower: '$priority' }, 'high'] }, then: 3 },
+                  { case: { $eq: [{ $toLower: '$priority' }, 'medium'] }, then: 2 },
+                ],
+                default: 1
+              }
+            }
+          }
+        },
+        { $sort: { priorityWeight: -1, createdAt: -1 } },
+        { $skip: skip },
+        { $limit: parseInt(limit) }
+      ];
+
+      const [aggregateResults, totalCount] = await Promise.all([
+        Issue.aggregate(aggregatePipeline),
+        Issue.countDocuments(query)
+      ]);
+      
+      // Populate assignedTo manually for aggregate results
+      issues = await Issue.populate(aggregateResults, { path: 'assignedTo', select: 'name organizationName' });
+      total = totalCount;
+    } else {
+      [issues, total] = await Promise.all([
+        Issue.find(query)
+          .select('-reportedBy -supporters -assignmentDebug') // Strict privacy protection
+          .populate('assignedTo', 'name organizationName')
+          .sort(sortObj)
+          .skip(skip)
+          .limit(parseInt(limit))
+          .lean(),
+        Issue.countDocuments(query)
+      ]);
+    }
+
+    // Get statistics for the locality
+    const statsAgg = await Issue.aggregate([
+      { $match: { 'geocodedAddress.city': normalizedCity, isDeleted: false } },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          pending: { $sum: { $cond: [{ $eq: ['$status', 'Pending'] }, 1, 0] } },
+          inProgress: { $sum: { $cond: [{ $eq: ['$status', 'In Progress'] }, 1, 0] } },
+          resolved: { $sum: { $cond: [{ $eq: ['$status', 'Resolved'] }, 1, 0] } },
+          escalated: { $sum: { $cond: [{ $eq: ['$isEscalated', true] }, 1, 0] } }
+        }
+      }
+    ]);
+
+    const stats = statsAgg[0] || { total: 0, pending: 0, inProgress: 0, resolved: 0, escalated: 0 };
+
+    // Find the most supported issue in this locality
+    const mostSupported = await Issue.findOne({ 'geocodedAddress.city': normalizedCity, isDeleted: false })
+      .sort('-supportCount')
+      .select('category address supportCount status')
+      .lean();
+
+    stats.mostSupportedIssue = mostSupported ? {
+      category: mostSupported.category,
+      address: mostSupported.address,
+      supportCount: mostSupported.supportCount
+    } : null;
+
+    res.status(200).json({
+      success: true,
+      data: issues,
+      pagination: {
+        page: parseInt(page),
+        limit: parseInt(limit),
+        total,
+        pages: Math.ceil(total / parseInt(limit))
+      },
+      stats
+    });
+  } catch (err) {
+    console.error('Locality issues query failed:', err);
+    res.status(500).json({ message: err.message || 'Failed to query locality issues.' });
   }
 };

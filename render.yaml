@@ -1,4 +1,4 @@
-# Render Blueprint — deploy backend from repo root
+# Render Blueprint — deploy backend & ML microservice from repo root
 # Docs: https://render.com/docs/blueprint-spec
 services:
   - type: web
@@ -29,3 +29,31 @@ services:
         sync: false
       - key: EMAIL_PASS
         sync: false
+      - key: ML_SERVICE_URL
+        value: https://civicconnect-ml.onrender.com
+
+  - type: web
+    name: civicconnect-ml
+    runtime: docker
+    rootDir: ml-service
+    dockerfilePath: Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: SEARCH_RADIUS
+        value: "200.0"
+      - key: TEXT_WEIGHT
+        value: "0.35"
+      - key: IMAGE_WEIGHT
+        value: "0.35"
+      - key: DISTANCE_WEIGHT
+        value: "0.30"
+      - key: DUPLICATE_THRESHOLD
+        value: "85.0"
+      - key: POSSIBLE_THRESHOLD
+        value: "70.0"
+      - key: MODEL_NAME
+        value: "sentence-transformers/all-MiniLM-L6-v2"
+      - key: CLIP_MODEL
+        value: "openai/clip-vit-base-patch32"

@@ -10,7 +10,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import GPSCamera from '@/components/GPSCamera';
 import { apiFetch } from '@/utils/api';
 import { useRealtimeSync } from '@/hooks/useRealtimeSync';
-import { Plus, Search, Filter, MapPin, Clock, Camera, ChevronRight, X, Eye, Trash2, CheckCircle2, Shield, Loader2 } from 'lucide-react';
+import { Plus, Search, Filter, MapPin, Clock, Camera, ChevronRight, X, Eye, Trash2, CheckCircle2, Shield, Loader2, AlertTriangle, AlertCircle, ThumbsUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function CitizenDashboard() {
@@ -31,6 +31,10 @@ function CitizenDashboardContent() {
   const [selectedIssue, setSelectedIssue] = useState(null);
   const [showDetail, setShowDetail] = useState(false);
   const [isDeleting, setIsDeleting] = useState(null);
+  const [duplicatePrompt, setDuplicatePrompt] = useState(null);
+  const [isSupporting, setIsSupporting] = useState(false);
+  const [supportingSuccess, setSupportingSuccess] = useState(null);
+  const [supportingIssueId, setSupportingIssueId] = useState(null);
 
   const [stats, setStats] = useState(null);
 
@@ -82,18 +86,111 @@ function CitizenDashboardContent() {
       const blob = await resBlob.blob();
       formData.append('media', blob, 'report.jpg');
 
+      // Pre-check for duplicate issue BEFORE creating document
+      let checkRes = null;
+      try {
+        checkRes = await apiFetch('/api/issues/check-duplicate', {
+          method: 'POST',
+          body: formData,
+        });
+      } catch (checkErr) {
+        console.warn('Pre-check duplicate failed:', checkErr);
+      }
+
+      const dupData = checkRes?.data;
+      const matchedIssue = checkRes?.matchedIssue;
+      const confidence = dupData ? (dupData.duplicateConfidence ?? dupData.confidence ?? 0) : 0;
+      const isDuplicateDetected = dupData && (confidence >= 80 || dupData.isDuplicate || dupData.duplicateStatus === 'Duplicate');
+
+      if (isDuplicateDetected) {
+        // If confidence >= 80%, DO NOT create new report automatically.
+        // Prompt user to Support Existing Report or Create New Report.
+        setShowCamera(false);
+        setDuplicatePrompt({
+          confidence,
+          matchedId: dupData.matchedIssueId,
+          matchedTitle: dupData.matchedIssueTitle || matchedIssue?.category || 'Nearby Report',
+          matchedIssue,
+          distance: dupData.distance,
+          textSimilarity: dupData.textSimilarity,
+          imageSimilarity: dupData.imageSimilarity,
+          formData,
+        });
+        return;
+      }
+
+      // If confidence <= 80%, create new report directly
       await apiFetch('/api/issues', {
         method: 'POST',
         body: formData,
       });
 
       setShowCamera(false);
-      fetchData();
       setDescription('');
+      fetchData();
     } catch (err) {
       alert(err.message || 'Failed to report issue');
     } finally {
       setReporting(false);
+    }
+  };
+
+  const handleForceCreateReport = async () => {
+    if (!duplicatePrompt?.formData) return;
+    setReporting(true);
+    try {
+      await apiFetch('/api/issues', {
+        method: 'POST',
+        body: duplicatePrompt.formData,
+      });
+      setDuplicatePrompt(null);
+      setDescription('');
+      fetchData();
+    } catch (err) {
+      alert(err.message || 'Failed to submit issue report');
+    } finally {
+      setReporting(false);
+    }
+  };
+
+  const handleSupportExistingReport = async (issueId) => {
+    if (!issueId) return;
+    setIsSupporting(true);
+    try {
+      const res = await apiFetch(`/api/issues/${issueId}/support`, {
+        method: 'POST',
+      });
+      setSupportingSuccess(res.message || 'Thank you! You are now supporting this report.');
+      setDuplicatePrompt(null);
+      fetchData();
+
+      setTimeout(() => setSupportingSuccess(null), 5000);
+    } catch (err) {
+      alert(err.message || 'Failed to support report');
+    } finally {
+      setIsSupporting(false);
+    }
+  };
+
+  const handleSupportIssueCard = async (issueId) => {
+    setSupportingIssueId(issueId);
+    try {
+      const res = await apiFetch(`/api/issues/${issueId}/support`, { method: 'POST' });
+      // Optimistic UI update
+      setIssues(prev => prev.map(iss => {
+        if (iss._id === issueId) {
+          return {
+            ...iss,
+            supportCount: res.supportCount ?? (iss.supportCount || 0) + 1,
+            supporters: [...(iss.supporters || []), user?._id],
+          };
+        }
+        return iss;
+      }));
+    } catch (err) {
+      alert(err.message || 'Failed to support issue');
+    } finally {
+      setSupportingIssueId(null);
     }
   };
 
@@ -151,10 +248,17 @@ function CitizenDashboardContent() {
                     {issue.isEscalated && <Badge variant="escalated" className="scale-75 origin-right">Escalated</Badge>}
                   </div>
                   
-                  <div className="flex items-center gap-2 text-brand-slate text-sm mb-4">
+                  <div className="flex items-center gap-2 text-brand-slate text-sm mb-2">
                     <MapPin className="w-3.5 h-3.5 text-brand-gold shrink-0" />
                     <p className="line-clamp-1 font-medium">{issue.address}</p>
                   </div>
+
+                  {(issue.supportCount > 0) && (
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-brand-emerald mb-2">
+                      <ThumbsUp className="w-3 h-3" />
+                      <span>Supported by {issue.supportCount} {issue.supportCount === 1 ? 'Citizen' : 'Citizens'}</span>
+                    </div>
+                  )}
 
                   <div className="mt-auto pt-4 border-t border-slate-50 flex items-center justify-between">
                     <div className="flex items-center gap-1.5 text-[10px] font-bold text-brand-slate/60 uppercase tracking-widest">
@@ -162,6 +266,27 @@ function CitizenDashboardContent() {
                       {new Date(issue.createdAt).toLocaleDateString()}
                     </div>
                     <div className="flex gap-2">
+                      {/* Support button — hidden for own issues */}
+                      {issue.reportedBy !== user?._id && issue.reportedBy?._id !== user?._id && (
+                        issue.supporters?.some(s => (s._id || s).toString() === user?._id?.toString()) ? (
+                          <button
+                            disabled
+                            title="You already support this issue"
+                            className="p-2 bg-brand-emerald/10 text-brand-emerald rounded-lg cursor-default"
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handleSupportIssueCard(issue._id)}
+                            disabled={supportingIssueId === issue._id}
+                            title="Support this issue"
+                            className="p-2 bg-slate-50 text-brand-gold rounded-lg hover:bg-brand-gold/10 transition-colors disabled:opacity-50"
+                          >
+                            <ThumbsUp className="w-4 h-4" />
+                          </button>
+                        )
+                      )}
                       <button 
                         onClick={() => {
                           setSelectedIssue(issue);
@@ -372,6 +497,106 @@ function CitizenDashboardContent() {
                       </div>
                     </div>
                   )}
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+        {/* Toast Notification for Supporting Success */}
+        <AnimatePresence>
+          {supportingSuccess && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="fixed top-6 right-6 z-[130] bg-emerald-600 text-white px-5 py-3 rounded-xl shadow-xl flex items-center gap-3 font-bold text-sm"
+            >
+              <CheckCircle2 className="w-5 h-5 shrink-0" />
+              <span>{supportingSuccess}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Duplicate Prompt Modal (> 80% Confidence) */}
+        <AnimatePresence>
+          {duplicatePrompt && (
+            <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+              <motion.div
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                onClick={() => setDuplicatePrompt(null)}
+                className="absolute inset-0 bg-brand-navy/80 backdrop-blur-sm"
+              />
+
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                className="relative w-full max-w-lg bg-white rounded-premium shadow-2xl overflow-hidden p-6 text-center"
+              >
+                <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4 text-amber-600">
+                  <AlertTriangle className="w-8 h-8" />
+                </div>
+
+                <h3 className="text-xl font-extrabold text-brand-navy">
+                  Duplicate Issue Detected ({Math.round(duplicatePrompt.confidence)}% Match)
+                </h3>
+
+                <div className="my-4 p-4 bg-amber-50 border border-amber-100 rounded-2xl text-left">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-black text-amber-800 uppercase tracking-widest">Matched Nearby Report</span>
+                    <span className="text-xs font-bold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">{duplicatePrompt.distance}m away</span>
+                  </div>
+                  {duplicatePrompt.matchedIssue ? (
+                    <div className="flex items-center gap-3 mt-2">
+                      {duplicatePrompt.matchedIssue.mediaUrl && (
+                        <img src={duplicatePrompt.matchedIssue.mediaUrl} alt="" className="w-14 h-14 object-cover rounded-lg shrink-0" />
+                      )}
+                      <div>
+                        <h4 className="font-extrabold text-brand-navy capitalize text-sm">{duplicatePrompt.matchedIssue.category}</h4>
+                        <p className="text-xs text-brand-slate line-clamp-2 mt-0.5">{duplicatePrompt.matchedIssue.description}</p>
+                        <p className="text-[10px] font-bold text-brand-slate/60 mt-1 flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-brand-gold" /> {duplicatePrompt.matchedIssue.address}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-brand-slate font-medium">
+                      Similar issue reported nearby: <strong>{duplicatePrompt.matchedTitle}</strong>
+                    </p>
+                  )}
+                </div>
+
+                <p className="text-xs text-brand-slate mb-6 leading-relaxed">
+                  Would you like to <strong>support the existing report</strong> to raise its priority, or <strong>create a new report</strong> anyway?
+                </p>
+
+                <div className="flex flex-col gap-2.5">
+                  <Button
+                    onClick={() => handleSupportExistingReport(duplicatePrompt.matchedId)}
+                    disabled={isSupporting}
+                    className="w-full justify-center bg-brand-gold text-brand-navy hover:bg-brand-gold/90 font-black"
+                  >
+                    <ThumbsUp className="w-4 h-4 mr-2" />
+                    {isSupporting ? 'Supporting Report...' : 'Support Existing Report'}
+                  </Button>
+
+                  <Button
+                    onClick={handleForceCreateReport}
+                    disabled={reporting}
+                    variant="outline"
+                    className="w-full justify-center text-brand-navy border-slate-200 hover:bg-slate-50"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    {reporting ? 'Creating Report...' : 'Create New Report'}
+                  </Button>
+
+                  <button
+                    onClick={() => setDuplicatePrompt(null)}
+                    className="w-full py-2 text-xs font-bold text-brand-slate hover:underline mt-1"
+                  >
+                    Cancel
+                  </button>
                 </div>
               </motion.div>
             </div>

@@ -6,7 +6,7 @@ import Card from '@/components/ui/Card';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { apiFetch } from '@/utils/api';
 import { useRealtimeSync } from '@/hooks/useRealtimeSync';
-import { Loader2, TrendingUp, PieChart as PieIcon, BarChart3, Activity } from 'lucide-react';
+import { Loader2, TrendingUp, PieChart as PieIcon, BarChart3, Activity, ThumbsUp, Heart } from 'lucide-react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, BarChart, Bar, AreaChart, Area, Legend,
@@ -49,7 +49,7 @@ function AnalyticsContent() {
     );
   }
 
-  const { trend = [], categories = [], statuses = [], escalations = [], resolutions = [], totals = {} } = data || {};
+  const { trend = [], categories = [], statuses = [], escalations = [], resolutions = [], totals = {}, topSupportedIssues = [] } = data || {};
 
   return (
     <DashboardLayout role="admin">
@@ -166,6 +166,49 @@ function AnalyticsContent() {
             </div>
           </Card>
         </div>
+
+        {/* Community Support Section */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <MiniStat label="Total Supports" value={totals.totalSupports ?? 0} icon={<ThumbsUp className="w-5 h-5" />} color="navy" />
+          <MiniStat label="Avg Supports/Issue" value={totals.avgSupportsPerIssue ?? 0} icon={<Heart className="w-5 h-5" />} color="emerald" />
+        </div>
+
+        {topSupportedIssues.length > 0 && (
+          <Card hover={false} className="p-0 overflow-hidden border-slate-100 mb-8">
+            <div className="px-6 py-4 border-b border-slate-100">
+              <h3 className="text-sm font-black text-brand-navy uppercase tracking-widest">Top 10 Most Supported Issues</h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="bg-slate-50/50 border-b border-slate-100">
+                    <th className="px-6 py-3 text-[10px] font-black text-brand-slate uppercase tracking-widest">#</th>
+                    <th className="px-6 py-3 text-[10px] font-black text-brand-slate uppercase tracking-widest">Category</th>
+                    <th className="px-6 py-3 text-[10px] font-black text-brand-slate uppercase tracking-widest">Address</th>
+                    <th className="px-6 py-3 text-[10px] font-black text-brand-slate uppercase tracking-widest">Supporters</th>
+                    <th className="px-6 py-3 text-[10px] font-black text-brand-slate uppercase tracking-widest">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {topSupportedIssues.map((issue, idx) => (
+                    <tr key={issue._id} className="hover:bg-slate-50/30 transition-colors">
+                      <td className="px-6 py-3 text-sm font-black text-brand-slate">{idx + 1}</td>
+                      <td className="px-6 py-3 text-sm font-bold text-brand-navy capitalize">{issue.category}</td>
+                      <td className="px-6 py-3 text-xs text-brand-slate max-w-[200px] truncate">{issue.address}</td>
+                      <td className="px-6 py-3">
+                        <div className="flex items-center gap-1">
+                          <ThumbsUp className="w-3 h-3 text-brand-gold" />
+                          <span className="text-sm font-extrabold text-brand-navy">{issue.supportCount}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-3"><span className={`text-xs font-bold px-2 py-0.5 rounded-full ${issue.status === 'Resolved' ? 'bg-brand-emerald/10 text-brand-emerald' : issue.status === 'Pending' ? 'bg-brand-orange/10 text-brand-orange' : 'bg-brand-navy/10 text-brand-navy'}`}>{issue.status}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )}
       </main>
     </DashboardLayout>
   );

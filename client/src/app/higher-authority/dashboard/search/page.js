@@ -8,7 +8,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import IssueTimeline from '@/components/IssueTimeline';
 import ResolutionProof from '@/components/ResolutionProof';
 import { apiFetch } from '@/utils/api';
-import { Search, Filter, ChevronLeft, ChevronRight, Loader2, MapPin, X, Eye } from 'lucide-react';
+import { Search, Filter, ChevronLeft, ChevronRight, Loader2, MapPin, X, Eye, ThumbsUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const CATEGORIES = ['', 'garbage', 'drainage', 'streetlights', 'roads', 'water', 'other'];
@@ -108,6 +108,7 @@ function SearchContent() {
                 <tr className="bg-slate-50/50 border-b border-slate-100">
                   <th className="px-6 py-3 text-[10px] font-black text-brand-slate uppercase tracking-widest">Issue</th>
                   <th className="px-6 py-3 text-[10px] font-black text-brand-slate uppercase tracking-widest">Location</th>
+                  <th className="px-6 py-3 text-[10px] font-black text-brand-slate uppercase tracking-widest">Supporters</th>
                   <th className="px-6 py-3 text-[10px] font-black text-brand-slate uppercase tracking-widest">Status</th>
                   <th className="px-6 py-3 text-[10px] font-black text-brand-slate uppercase tracking-widest">Date</th>
                   <th className="px-6 py-3 text-[10px] font-black text-brand-slate uppercase tracking-widest text-right">View</th>
@@ -115,13 +116,14 @@ function SearchContent() {
               </thead>
               <tbody className="divide-y divide-slate-50">
                 {loading ? (
-                  <tr><td colSpan="5" className="px-6 py-12 text-center"><Loader2 className="w-6 h-6 animate-spin text-brand-gold mx-auto" /></td></tr>
+                  <tr><td colSpan="6" className="px-6 py-12 text-center"><Loader2 className="w-6 h-6 animate-spin text-brand-gold mx-auto" /></td></tr>
                 ) : results.length === 0 ? (
-                  <tr><td colSpan="5" className="px-6 py-12 text-center text-brand-slate font-medium">Enter a search query to begin.</td></tr>
+                  <tr><td colSpan="6" className="px-6 py-12 text-center text-brand-slate font-medium">Enter a search query to begin.</td></tr>
                 ) : results.map(issue => (
                   <tr key={issue._id} className="hover:bg-slate-50/30 transition-colors">
                     <td className="px-6 py-3"><p className="text-sm font-bold text-brand-navy capitalize">{issue.category}</p></td>
                     <td className="px-6 py-3"><div className="flex items-center gap-1.5"><MapPin className="w-3 h-3 text-brand-gold shrink-0" /><span className="text-xs text-brand-slate truncate max-w-[160px]">{issue.address}</span></div></td>
+                    <td className="px-6 py-3"><div className="flex items-center gap-1"><ThumbsUp className="w-3 h-3 text-brand-gold" /><span className="text-xs font-extrabold text-brand-navy">{issue.supportCount || 0}</span></div></td>
                     <td className="px-6 py-3"><div className="flex gap-1.5"><Badge variant={issue.status?.toLowerCase().replace(' ','-')}>{issue.status}</Badge>{issue.isEscalated && <Badge variant="escalated">ESC</Badge>}</div></td>
                     <td className="px-6 py-3 text-xs font-medium text-brand-slate">{new Date(issue.createdAt).toLocaleDateString()}</td>
                     <td className="px-6 py-3 text-right"><button onClick={() => setSelectedIssue(issue)} className="p-2 hover:bg-slate-100 rounded-lg"><Eye className="w-4 h-4 text-brand-navy" /></button></td>

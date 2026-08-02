@@ -61,9 +61,27 @@ exports.getAdvancedAnalytics = async (req, res) => {
       const totalEscalated = await Issue.countDocuments({ isEscalated: true, isDeleted: false });
       const totalUsers = await User.countDocuments({ isActive: true });
 
+      // 7. Support analytics
+      const supportAgg = await Issue.aggregate([
+        { $match: { isDeleted: false } },
+        { $group: { _id: null, totalSupports: { $sum: '$supportCount' }, count: { $sum: 1 } } },
+      ]);
+      const totalSupports = supportAgg.length > 0 ? supportAgg[0].totalSupports : 0;
+      const avgSupportsPerIssue = supportAgg.length > 0 && supportAgg[0].count > 0
+        ? Number((supportAgg[0].totalSupports / supportAgg[0].count).toFixed(1))
+        : 0;
+
+      // 8. Top 10 most supported issues
+      const topSupportedIssues = await Issue.find({ isDeleted: false, supportCount: { $gt: 0 } })
+        .sort({ supportCount: -1 })
+        .limit(10)
+        .select('category address supportCount status createdAt')
+        .lean();
+
       return {
         trend, categories, statuses, escalations, resolutions,
-        totals: { totalIssues, totalResolved, totalEscalated, totalUsers },
+        totals: { totalIssues, totalResolved, totalEscalated, totalUsers, totalSupports, avgSupportsPerIssue },
+        topSupportedIssues,
       };
     }, 120); // 2 min cache
 

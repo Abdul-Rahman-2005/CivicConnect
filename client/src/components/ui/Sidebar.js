@@ -7,6 +7,7 @@ import {
   PlusCircle, 
   History, 
   Map as MapIcon, 
+  MapPin,
   Settings, 
   HelpCircle,
   ShieldAlert,
@@ -33,6 +34,7 @@ const Sidebar = ({ role }) => {
       { name: 'Report Issue', icon: <PlusCircle />, href: '/citizen/dashboard?report=true' },
       { name: 'My History', icon: <History />, href: '/citizen/dashboard/history' },
       { name: 'Map View', icon: <MapIcon />, href: '/citizen/dashboard/map' },
+      { name: 'My Locality', icon: <MapPin />, href: '/citizen/dashboard/locality' },
       { name: 'Notifications', icon: <Bell />, href: '/citizen/dashboard/notifications' },
     ],
     municipality: [

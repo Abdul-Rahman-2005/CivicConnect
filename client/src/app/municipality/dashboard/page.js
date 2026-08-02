@@ -20,7 +20,10 @@ import {
   Loader2,
   X,
   Upload,
-  AlertTriangle
+  AlertTriangle,
+  ThumbsUp,
+  ArrowDownWideNarrow,
+  ArrowUpWideNarrow
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiFetch } from '@/utils/api';
@@ -43,6 +46,7 @@ function MunicipalityDashboardContent() {
   const [resolutionComment, setResolutionComment] = useState('');
   const [resolutionFile, setResolutionFile] = useState(null);
   const [updating, setUpdating] = useState(null);
+  const [supportSort, setSupportSort] = useState(null); // 'highest' | 'lowest' | null
 
   const [stats, setStats] = useState(null);
 
@@ -160,6 +164,20 @@ function MunicipalityDashboardContent() {
             <Badge className="bg-slate-100 text-slate-500">{issues.length} Total</Badge>
           </div>
           <div className="flex items-center gap-3">
+            <Button
+              variant="ghost" size="sm"
+              onClick={() => setSupportSort(s => s === 'highest' ? null : 'highest')}
+              className={`bg-white border border-slate-100 ${supportSort === 'highest' ? 'ring-2 ring-brand-gold/30' : ''}`}
+            >
+              <ArrowDownWideNarrow className="w-4 h-4 mr-1.5" /> Highest Support
+            </Button>
+            <Button
+              variant="ghost" size="sm"
+              onClick={() => setSupportSort(s => s === 'lowest' ? null : 'lowest')}
+              className={`bg-white border border-slate-100 ${supportSort === 'lowest' ? 'ring-2 ring-brand-gold/30' : ''}`}
+            >
+              <ArrowUpWideNarrow className="w-4 h-4 mr-1.5" /> Lowest Support
+            </Button>
             <Button variant="ghost" size="sm" className="bg-white border border-slate-100">
               <Filter className="w-4 h-4 mr-2" /> Filter
             </Button>
@@ -177,12 +195,18 @@ function MunicipalityDashboardContent() {
                 <tr className="bg-slate-50/50 border-b border-slate-100">
                   <th className="px-6 py-4 text-xs font-black text-brand-slate uppercase tracking-widest">Issue Details</th>
                   <th className="px-6 py-4 text-xs font-black text-brand-slate uppercase tracking-widest">Geographic Address</th>
+                  <th className="px-6 py-4 text-xs font-black text-brand-slate uppercase tracking-widest">Supporters</th>
                   <th className="px-6 py-4 text-xs font-black text-brand-slate uppercase tracking-widest">Status & Flags</th>
                   <th className="px-6 py-4 text-xs font-black text-brand-slate uppercase tracking-widest text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
-                {issues.map((issue) => (
+                {(() => {
+                  let sortedIssues = [...issues];
+                  if (supportSort === 'highest') sortedIssues.sort((a, b) => (b.supportCount || 0) - (a.supportCount || 0));
+                  else if (supportSort === 'lowest') sortedIssues.sort((a, b) => (a.supportCount || 0) - (b.supportCount || 0));
+                  return sortedIssues;
+                })().map((issue) => (
                   <tr key={issue._id} className="hover:bg-slate-50/30 transition-colors group">
                     <td className="px-6 py-5">
                       <div className="flex flex-col">
@@ -196,6 +220,12 @@ function MunicipalityDashboardContent() {
                       <div className="flex items-center gap-2 max-w-xs">
                         <MapPin className="w-3.5 h-3.5 text-brand-gold shrink-0" />
                         <span className="text-sm font-medium text-brand-slate line-clamp-1">{issue.address}</span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-5">
+                      <div className="flex items-center gap-1.5">
+                        <ThumbsUp className="w-3.5 h-3.5 text-brand-gold" />
+                        <span className="text-sm font-extrabold text-brand-navy">{issue.supportCount || 0}</span>
                       </div>
                     </td>
                     <td className="px-6 py-5">
@@ -244,7 +274,7 @@ function MunicipalityDashboardContent() {
                 
                 {issues.length === 0 && !loading && (
                   <tr>
-                    <td colSpan="4" className="px-6 py-20 text-center">
+                    <td colSpan="5" className="px-6 py-20 text-center">
                       <div className="max-w-xs mx-auto">
                         <Inbox className="w-12 h-12 text-slate-200 mx-auto mb-4" />
                         <p className="text-brand-navy font-bold">Queue Empty</p>

@@ -25,7 +25,7 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
 
       // Check for approval status for authorities
       if (
-        (user.role === 'municipality' || user.role === 'higher_authority') && 
+        (user.role === 'municipality' || user.role === 'higher_authority') &&
         user.approvalStatus !== 'approved'
       ) {
         router.push('/pending-approval');
@@ -47,7 +47,7 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) return null;
 
   if (
-    (user.role === 'municipality' || user.role === 'higher_authority') && 
+    (user.role === 'municipality' || user.role === 'higher_authority') &&
     user.approvalStatus !== 'approved'
   ) return null;
 
