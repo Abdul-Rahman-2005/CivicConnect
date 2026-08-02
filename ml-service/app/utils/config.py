@@ -2,7 +2,7 @@ import os
 from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
-    MONGODB_URI: str = os.getenv("MONGODB_URI") or os.getenv("MONGO_URI") or "mongodb+srv://civicconnect:Rahman%402005@civicconnect.bnrwzza.mongodb.net/civicconnect?appName=CivicConnect"
+    MONGODB_URI: str = os.getenv("MONGODB_URI") or os.getenv("MONGO_URI")
     DB_NAME: str = os.getenv("DB_NAME", "civicconnect")
     SEARCH_RADIUS: float = float(os.getenv("SEARCH_RADIUS", "200.0"))
     TEXT_WEIGHT: float = float(os.getenv("TEXT_WEIGHT", "0.35"))
